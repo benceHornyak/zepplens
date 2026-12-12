@@ -281,7 +281,9 @@ describe("database connections", () => {
     const path = join(directory, "zepplens.sqlite3");
     await writeFile(path, "not sqlite", { mode: 0o600 });
 
-    expect(openWritableDatabase(path, join(directory, "backups"))).rejects.toThrow();
+    await expect(openWritableDatabase(path, join(directory, "backups"))).rejects.toThrow(
+      "Database could not be opened safely",
+    );
     expect(await Bun.file(path).text()).toBe("not sqlite");
   });
 });

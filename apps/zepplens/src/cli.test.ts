@@ -203,7 +203,7 @@ describe("runCli", () => {
     ).toEqual({
       endAt: "2026-09-02T00:00:00.000Z",
       format: "json",
-      outputPath: "/exports/zepplens-export-2026-01-01-to-2026-09-01.json",
+      outputPath: join("/exports", "zepplens-export-2026-01-01-to-2026-09-01.json"),
       startAt: "2026-01-01T00:00:00.000Z",
     });
     expect(() =>
@@ -227,7 +227,7 @@ describe("runCli", () => {
       endAt: "2026-09-02T00:00:00.000Z",
       format: "json",
       includeWorkouts: true,
-      outputPath: "/exports/zepplens-export-2026-01-01-to-2026-09-01.json",
+      outputPath: join("/exports", "zepplens-export-2026-01-01-to-2026-09-01.json"),
       startAt: "2026-01-01T00:00:00.000Z",
     });
     expect(
@@ -239,7 +239,7 @@ describe("runCli", () => {
       endAt: "2026-09-02T00:00:00.000Z",
       format: "json",
       includeWorkouts: true,
-      outputPath: "/exports/zepplens-export-2026-01-01-to-2026-09-01.json",
+      outputPath: join("/exports", "zepplens-export-2026-01-01-to-2026-09-01.json"),
       startAt: "2026-01-01T00:00:00.000Z",
     });
     expect(() =>

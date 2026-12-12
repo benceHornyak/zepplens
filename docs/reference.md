@@ -5,9 +5,9 @@
 ## What works today
 
 - macOS Apple Silicon: login, macOS Keychain storage, credential restart/readback, authenticated API probes, local storage, backup/restore, export, dashboard, and MCP are locally verified.
-- Linux x64 and Windows x64: standalone baseline binaries are produced. Native CI definitions exist, but no completed remote runner evidence is claimed yet.
+- Linux x64 and Windows x64: standalone baseline binaries are produced. Check the [CI results](https://github.com/benceHornyak/zepplens/actions/workflows/ci.yml) for native builds, smoke tests and credential-store checks with synthetic data.
 - Real first health sync passed on macOS/international Europe/de2 on 2026-09-02. A later incremental sync advanced the archive through 2026-09-04.
-- Mainland-China accounts and native secret stores on Linux/Windows: unverified.
+- Live sign-in on Linux and Windows and mainland-China accounts remain unverified.
 - Heart-rate minute samples now come from the daily band stream, with source timezone offsets and non-measurement bytes kept as gaps.
 - Workout history and details are fetched separately. The dashboard and MCP expose normalized duration, distance, energy and ascent/descent, plus the recorded heart-rate detail range and encoded-point count. Precise routes and other encoded workout channels are excluded.
 - Readiness, sleep HRV, resting heart rate, daily training load, and VO₂ max (`vo2_max_run`/`vo2_max_walking`, with `0` treated as unmeasured) have real-account observations. Weight and recovery-time requests returned empty results for the tested window; nonempty payloads for those two streams are not live-verified. Weight/recovery units must be explicit before values are accepted.
@@ -237,7 +237,7 @@ The repository introduces no telemetry, hosted backend, remote user account, Tau
 - Fixed-offset daily MCP reads do not model daylight-saving transitions within a requested day; callers must provide the offset applicable to that date.
 - The local database is not application-level encrypted. Use FileVault, BitLocker, LUKS, or equivalent full-disk encryption.
 - No ZeppBridge import is implemented or claimed. ZeppBridge storage compatibility was intentionally omitted until a safe, fixture-backed importer can be justified; use normalized ZeppLens JSON/CSV export for this project's data.
-- Release signing, native Linux/Windows secret-store proof, mainland-China login, and remote CI results remain pending.
+- Publisher signing, notarization and live verification with mainland-China accounts remain pending.
 - Bun runtime notices are incomplete. `THIRD_PARTY_NOTICES.md` reproduces Bun's licensing statement (`docs/project/license.mdx` from the pinned `bun-types` package), which names the licenses of Bun, the libraries it statically links (JavaScriptCore/WebKit under LGPL-2, and MIT, BSD, Apache-2.0, zlib and other licensed libraries) and its embedded polyfills, and links to their upstream texts. It does not reproduce those license texts, and the LGPL relinking obligations for a distributed executable have not been reviewed. Collecting the texts for the embedded Bun version from Bun's source tree and that review are open follow-ups for the maintainer before binaries are distributed publicly.
 
 ## Verification

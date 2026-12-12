@@ -49,13 +49,14 @@ export async function openWritableDatabase(
   // Before anything can create a new, empty archive where a killed restore left none.
   recoverInterruptedRestore(path);
   await mkdir(dirname(path), { mode: 0o700, recursive: true });
-  let database: Database;
+  let database: Database | undefined;
   try {
     assertNoWalWithoutArchive(path);
     database = new Database(path, { create: true, strict: true });
     database.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
     assertIntegrity(database);
   } catch (error) {
+    database?.close();
     throw new Error("Database could not be opened safely", { cause: error });
   }
 

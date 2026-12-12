@@ -36,7 +36,7 @@ The database contains raw provenance so normalization can be audited. UI, export
 - A malicious or already compromised user session can read that user's health data and invoke their credential store.
 - HAR export is intrinsically sensitive; the user must control and delete the original file.
 - Zepp endpoints are undocumented, so strict parsers can stop working as upstream behavior changes.
-- Bun Secrets is experimental. Windows Credential Manager and Linux libsecret behavior still require native-runner evidence; the compiled-safe macOS Keychain path is proven locally.
+- Bun Secrets is experimental. CI tests saving, reading and deleting a synthetic secret on each platform. The compiled macOS Keychain path has also been tested with a live account.
 - The macOS artifact is ad-hoc signed to repair Bun's malformed compiled signature, but it is not Developer ID signed or notarized. Windows/Linux artifacts are not publisher-signed.
 
 Report vulnerabilities privately to the repository owner. Do not attach a real HAR, token, cookie, account identifier, database, backup, export, or health screenshot to a public issue.

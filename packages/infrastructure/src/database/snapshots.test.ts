@@ -14,6 +14,12 @@ import {
 
 const temporaryDirectories: string[] = [];
 
+async function expectSnapshotFile(path: string) {
+  const file = await stat(path);
+  expect(file.isFile()).toBe(true);
+  if (process.platform !== "win32") expect(file.mode & 0o777).toBe(0o600);
+}
+
 afterEach(async () => {
   await Promise.all(
     temporaryDirectories.splice(0).map((path) => rm(path, { force: true, recursive: true })),
@@ -60,8 +66,8 @@ describe("database snapshots", () => {
       schemaVersion: 6,
     });
     expect(inspected.integrity).toBe("ok");
-    expect((await Bun.file(created.databasePath).stat()).mode & 0o777).toBe(0o600);
-    expect((await Bun.file(created.manifestPath).stat()).mode & 0o777).toBe(0o600);
+    await expectSnapshotFile(created.databasePath);
+    await expectSnapshotFile(created.manifestPath);
   });
 
   test("rejects byte tampering and a manifest with false record counts", async () => {
@@ -339,7 +345,7 @@ describe("database restore safety", () => {
     expect(restored.rollbackSnapshot).toBeNull();
     expect(restored.rollbackPath).toBe(join(backups, "zepplens-rollback-unreadable.sqlite3"));
     expect(await sha256File(restored.rollbackPath ?? "")).toBe(corruptSha);
-    expect((await stat(restored.rollbackPath ?? "")).mode & 0o777).toBe(0o600);
+    await expectSnapshotFile(restored.rollbackPath ?? "");
     expect(syncRunIds(targetPath)).toEqual(["desired"]);
   });
 
@@ -400,7 +406,7 @@ describe("database restore safety", () => {
     expect(preserved).toBe(join(backups, "zepplens-rollback-unreadable.sqlite3"));
     expect(await sha256File(preserved)).toBe(mainSha);
     expect(await sha256File(`${preserved}-wal`)).toBe(walSha);
-    expect((await stat(`${preserved}-wal`)).mode & 0o777).toBe(0o600);
+    await expectSnapshotFile(`${preserved}-wal`);
     {
       using copy = new Database(preserved, { readwrite: true, strict: true });
       expect(copy.query("PRAGMA user_version").get()).toEqual({ user_version: 99 });

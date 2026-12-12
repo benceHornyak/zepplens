@@ -23,12 +23,14 @@ async function temporaryPaths(): Promise<{
 
 async function createArchive(path: string, directory: string): Promise<void> {
   const opened = await openWritableDatabase(path, join(directory, "backups"));
-  for (let index = 0; index < 2_000; index += 1) {
-    opened.database.run(
-      "INSERT INTO sync_runs VALUES (?, 'zepp', '2026-10-01T00:00:00.000Z', '2026-10-01T00:00:01.000Z', 'succeeded', NULL)",
-      [`run-${index}`],
-    );
-  }
+  opened.database.transaction(() => {
+    for (let index = 0; index < 2_000; index += 1) {
+      opened.database.run(
+        "INSERT INTO sync_runs VALUES (?, 'zepp', '2026-10-01T00:00:00.000Z', '2026-10-01T00:00:01.000Z', 'succeeded', NULL)",
+        [`run-${index}`],
+      );
+    }
+  })();
   opened.database.exec("PRAGMA wal_checkpoint(TRUNCATE);");
   opened.database.close();
 }
