@@ -190,9 +190,9 @@ p a:hover {
 .button:hover {
   transform: translateY(-2px);
 }
-.github:hover {
+.github:hover,
+.primary:hover {
   background: var(--accent);
-  color: white;
 }
 .button span[aria-hidden] {
   font:
@@ -289,10 +289,6 @@ p {
 .primary {
   background: var(--ink);
   color: var(--paper);
-}
-.primary:hover {
-  background: var(--accent);
-  color: #fff;
 }
 .outline {
   border: 1px solid var(--marker);
@@ -898,8 +894,8 @@ footer .text-link {
     gap: 4px;
   }
   .heart {
-    left: 23%;
-    bottom: 84%;
+    left: 34%;
+    bottom: 86%;
   }
   .pace {
     left: 66%;
@@ -1038,6 +1034,9 @@ footer .text-link {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .waiting {
+    opacity: 0;
+  }
   .intro,
   .runner,
   .readout,
@@ -1076,5 +1075,38 @@ footer .text-link {
   .icon,
   .button {
     transition: none;
+  }
+}
+@media (scripting: none) {
+  #menu,
+  #theme,
+  .replay,
+  #copy,
+  .platform,
+  .primary,
+  .views,
+  .section-top .text-link {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    header {
+      flex-wrap: wrap;
+      height: auto;
+      padding-top: 16px;
+    }
+    nav {
+      position: static;
+      order: 1;
+      display: flex;
+      flex-direction: row;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+    }
+    nav a {
+      font-size: 14px;
+      padding: 14px 5px;
+    }
   }
 }

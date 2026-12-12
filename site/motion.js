@@ -3,10 +3,14 @@ const nav = document.querySelector("#nav");
 function showMenu(open) {
   nav.classList.toggle("open", open);
   menu.setAttribute("aria-expanded", String(open));
+  if (open) nav.querySelector("a").focus();
 }
 document.addEventListener("click", (event) =>
   showMenu(menu.contains(event.target) && !nav.classList.contains("open")),
 );
+nav.addEventListener("focusout", (event) => {
+  if (!nav.contains(event.relatedTarget) && event.relatedTarget !== menu) showMenu(false);
+});
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && nav.classList.contains("open")) {
     showMenu(false);
@@ -50,7 +54,7 @@ const note = document.querySelector("#platform-note");
 const macNote = note.textContent;
 const copy = document.querySelector("#copy");
 const build = commands.textContent.slice(0, commands.textContent.lastIndexOf("\n") + 1);
-platform.addEventListener("change", () => {
+function syncPlatform() {
   const prefix = platform.value.startsWith("windows") ? ".\\" : "./";
   commands.textContent = `${build}${prefix}zepplens-${platform.value} setup --open`;
   note.textContent =
@@ -58,9 +62,13 @@ platform.addEventListener("change", () => {
       ? macNote
       : "Experimental build. Live Zepp sign-in is unverified on this platform.";
   copy.textContent = "Copy";
-});
+}
+platform.addEventListener("change", syncPlatform);
+// Form values can be restored after pageshow without firing change.
+window.addEventListener("pageshow", () => requestAnimationFrame(syncPlatform));
 let reset;
 copy.addEventListener("click", async () => {
+  syncPlatform();
   try {
     await navigator.clipboard.writeText(commands.textContent);
     copy.textContent = "Copied";
@@ -77,8 +85,11 @@ copy.addEventListener("click", async () => {
 const reveal = new IntersectionObserver((entries) => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
-    entry.target.classList.add("arrived");
+    entry.target.classList.replace("waiting", "arrived");
     reveal.unobserve(entry.target);
   }
 });
-for (const element of document.querySelectorAll("[data-reveal]")) reveal.observe(element);
+for (const element of document.querySelectorAll("[data-reveal]")) {
+  element.classList.add("waiting");
+  reveal.observe(element);
+}

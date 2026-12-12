@@ -68,3 +68,10 @@ timeline.addEventListener("input", () => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pause();
 });
+timeline.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  event.preventDefault();
+  pause();
+  timeline.valueAsNumber += event.key === "ArrowRight" ? 30 : -30;
+  render();
+});

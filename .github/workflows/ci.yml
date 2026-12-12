@@ -36,5 +36,8 @@ jobs:
           dbus-run-session -- sh -c 'printf "zepplens-ci\n" | gnome-keyring-daemon --unlock --components=secrets >/dev/null && bun run verify:secrets'
       - run: bun run build
       - run: bun run build:site
+      - name: Check landing page in Chrome
+        if: runner.os == 'Linux'
+        run: bun run check:site
       - run: bun run build:release:native
       - run: bun run check:release:native

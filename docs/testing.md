@@ -11,6 +11,8 @@ bun run check:release:native
 bun run build:site
 ```
 
+After building the site, run `bun run check:site` with Node.js 22+ and Google Chrome installed. Linux CI runs the same headless checks against the built site and demo using synthetic data.
+
 The native smoke test uses an isolated archive. It exercises the compiled CLI, dashboard and read-only MCP tools. A passing build alone cannot establish that a real account connects on another platform.
 
 ## First connection
