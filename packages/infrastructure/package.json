@@ -1,0 +1,13 @@
+{
+  "name": "@zepplens/infrastructure",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@dofek/zepp-client": "0.1.71",
+    "@zepplens/application": "workspace:*",
+    "@zepplens/contracts": "workspace:*",
+    "@zepplens/domain": "workspace:*"
+  }
+}

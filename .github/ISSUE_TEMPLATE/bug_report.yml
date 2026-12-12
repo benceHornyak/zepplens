@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a reproducible problem using synthetic data
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security issues, follow [the private reporting guide](https://github.com/benceHornyak/zepplens/blob/main/SECURITY.md).
+        Never attach HAR files, setup URLs, secrets, account details, logs, health records or screenshots of personal data.
+  - type: input
+    id: environment
+    attributes:
+      label: ZeppLens version, operating system and browser
+      placeholder: "0.1.0, macOS on Apple Silicon, Safari"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce this with fictional data?
+      description: Include the step where it failed and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened instead?
+      description: Summarize the error in your own words.
+    validations:
+      required: true

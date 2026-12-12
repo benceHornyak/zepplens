@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - name: Install Linux Secret Service
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes dbus-x11 gnome-keyring
+      - name: Verify native credential store
+        if: runner.os != 'Linux'
+        run: bun run verify:secrets
+      - name: Verify Linux credential store
+        if: runner.os == 'Linux'
+        run: |
+          dbus-run-session -- sh -c 'printf "zepplens-ci\n" | gnome-keyring-daemon --unlock --components=secrets >/dev/null && bun run verify:secrets'
+      - run: bun run build
+      - run: bun run build:release:native
+      - run: bun run check:release:native

@@ -1,0 +1,20 @@
+{
+  "name": "@zepplens/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "zepplens": "./src/index.ts"
+  },
+  "dependencies": {
+    "@zepplens/application": "workspace:*",
+    "@zepplens/contracts": "workspace:*",
+    "@zepplens/http": "workspace:*",
+    "@zepplens/infrastructure": "workspace:*",
+    "@zepplens/mcp": "workspace:*"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@modelcontextprotocol/server": "^2.5.0"
+  }
+}

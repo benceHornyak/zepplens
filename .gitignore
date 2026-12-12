@@ -1,0 +1,24 @@
+node_modules/
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+.DS_Store
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env
+.env.*
+!.env.example
+
+# Personal sign-in recordings and local health archives
+*.[hH][aA][rR]
+*.har.gz
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+*.fit
+*.gpx
+*.tcx
+SPORT.csv

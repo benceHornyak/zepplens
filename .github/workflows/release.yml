@@ -1,0 +1,84 @@
+name: Release artifacts
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun run build:release
+      - name: Verify release checksums
+        working-directory: dist/release
+        run: shasum -a 256 -c SHA256SUMS
+      - run: bun run check:release:native
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zepplens-standalone-binaries
+          path: dist/release/*
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: homebrew-tap
+          path: dist/homebrew-tap/
+          if-no-files-found: error
+
+  # Smoke the exact uploaded Linux and Windows binaries on their native runners; the macOS
+  # binary is smoked in the build job, which must sign it on macOS.
+  smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: zepplens-standalone-binaries
+          path: dist/release
+      - name: Verify release checksums
+        shell: bash
+        working-directory: dist/release
+        run: sha256sum -c SHA256SUMS
+      - name: Restore the executable bit dropped by the artifact archive
+        if: runner.os == 'Linux'
+        run: chmod 755 dist/release/zepplens-linux-x64
+      - run: bun run check:release:native
+
+  publish:
+    needs: [build, smoke]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: zepplens-standalone-binaries
+          path: dist/release
+      - name: Verify release checksums
+        working-directory: dist/release
+        run: sha256sum -c SHA256SUMS
+      - name: Create GitHub Release
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/release/* --title "ZeppLens ${GITHUB_REF_NAME}" --generate-notes

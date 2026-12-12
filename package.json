@@ -1,0 +1,34 @@
+{
+  "name": "zepplens",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.3",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "bun tooling/build.ts",
+    "build:release": "bun tooling/release.ts",
+    "build:release:native": "bun tooling/release.ts --native",
+    "check:release:native": "bun tooling/smoke-native-release.ts",
+    "check": "bun tooling/check-all.ts",
+    "check:boundaries": "bun tooling/check-boundaries.ts",
+    "check:repository": "bun tooling/check-repository.ts",
+    "check:secrets": "bun tooling/check-secrets.ts",
+    "format": "biome format --write .",
+    "format:check": "biome check .",
+    "test": "bun test",
+    "typecheck": "bun tooling/typecheck.ts",
+    "verify:secrets": "bun tooling/verify-native-secrets.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.11",
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@types/bun": "1.4.3",
+    "typescript": "^7.0.2",
+    "zod": "^4.6.7"
+  }
+}

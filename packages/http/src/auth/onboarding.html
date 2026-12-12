@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Connect · ZeppLens</title>
+    <style>/*SETUP_CSS*/</style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 40 36" aria-hidden="true">
+          <path d="M7 2H40L34 9H1ZM22 11H33L17 25H6ZM6 27H39L33 34H0Z" /></svg
+        >ZeppLens
+      </div>
+      <div class="row">
+        <span id="clock"></span><button type="button" id="theme" aria-label="Dark mode">◐</button>
+      </div>
+    </header>
+    <nav aria-label="Setup progress">
+      <span><b>1</b>Start</span><i></i><span><b>2</b>Guide</span><i></i><span><b>3</b>Import</span
+      ><i></i><span><b>4</b>Verify</span><i></i><span><b>5</b>Sync</span>
+    </nav>
+    <main>
+      <article>
+        <small id="label"></small>
+        <h1 tabindex="-1">Connect ZeppLens</h1>
+        <p id="copy"></p>
+        <p class="hint" id="hint"></p>
+        <p id="alert" role="alert"></p>
+        <div class="buttons" id="buttons"></div>
+        <div id="alternatives" hidden>
+          <button type="button" class="plain" id="preview">Preview workouts</button>
+          <button type="button" class="plain" id="terminal">Terminal sign-in</button>
+        </div>
+      </article>
+      <aside>
+        <figure>
+          <svg id="lines" viewBox="0 0 500 400" aria-hidden="true"></svg>
+          <div class="badge">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path id="icon" /></svg>
+          </div>
+          <figcaption></figcaption>
+        </figure>
+        <div id="provider" class="window" hidden>
+          <strong>US2 email account · Experimental</strong>
+          <code>zepplens login --email</code>
+          <p class="hint">An unofficial client sends your email and password to Zepp’s US service. Both entries are hidden. If unsure of your region, use the browser guide.</p>
+          <strong>Or pipe a saved app credential from your secret manager</strong>
+          <code>zepplens login --credential-stdin</code>
+          <p class="hint">Supply one JSON line with accountId, accessToken and regionOrigin. Keep secret values out of the command itself.</p>
+        </div>
+        <section id="history" class="window" hidden>
+          <div class="row"><strong>Workout history</strong><small>Local only</small></div>
+          <input type="file" id="sport-file" accept=".csv,text/csv" hidden />
+          <div id="records" aria-live="polite"></div>
+          <button type="button" id="pick-sport">Choose SPORT.csv</button>
+        </section>
+        <div id="guide" class="window" hidden>
+          <div class="row">
+            <strong>In the Zepp tab</strong
+            ><select aria-label="Browser">
+              <option>Chrome</option>
+              <option>Brave</option>
+              <option>Edge</option>
+              <option>Firefox</option>
+              <option>Safari</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <svg
+            class="diagram"
+            viewBox="0 0 360 70"
+            role="img"
+            aria-label="Illustration of the Network tab in Developer Tools"
+          >
+            <title>Developer Tools · Network</title>
+            <rect
+              x="1"
+              y="1"
+              width="358"
+              height="68"
+              rx="8"
+              fill="var(--paper)"
+              stroke="var(--line)"
+            />
+            <g fill="var(--muted)" font-size="12">
+              <text x="15" y="22">Elements</text>
+              <text x="94" y="22">Console</text>
+              <text x="165" y="22" fill="var(--accent)" font-weight="700">Network</text>
+              <text x="243" y="22">Performance</text>
+            </g>
+            <path stroke="var(--line)" d="M1 31h358" />
+            <path stroke="var(--accent)" stroke-width="2" d="M160 31h58" />
+            <g stroke="var(--muted)" opacity=".55" stroke-width="3" stroke-linecap="round">
+              <path d="M18 45h78m-78 10h52M139 46h28m12 0h44m-58 10h31m17 0h92" />
+            </g>
+          </svg>
+          <ol>
+            <li><b>Open the Network panel</b><span id="help"></span></li>
+            <li><b>Sign in on Zepp’s site</b><span>Use your own account. Wait for the page to finish loading.</span></li>
+            <li><b>Export a Zepp HAR file</b><span id="export-help"></span></li>
+          </ol>
+          <details>
+            <summary>What’s a HAR?</summary>
+            <p class="hint">A HAR is a record of browser activity. It may contain private account data. Keep it on this device, never send it to support and delete it after setup.</p>
+          </details>
+        </div>
+        <div id="drop" hidden>
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M11 3h16l10 10v32H11ZM27 3v11h10M24 37V20m-7 7 7-7 7 7" />
+          </svg>
+          <strong id="name">Drop your HAR here</strong>
+          <p id="size" role="status">One .har file · 32 MiB maximum</p>
+          <input id="file" type="file" accept=".har,.json,application/json" hidden />
+          <button type="button" id="choose">Choose file</button>
+          <button type="button" class="primary" id="verify" hidden>Verify connection →</button>
+        </div>
+        <div class="progress" hidden role="status">
+          <small id="activity"></small><strong id="count"></strong>
+          <p id="detail"></p>
+          <div class="meter"></div>
+        </div>
+      </aside>
+    </main>
+    <footer><span>Local setup　·　127.0.0.1</span><span>Private by default</span></footer>
+    <noscript
+      >Enable JavaScript for guided setup, or run zepplens login --har with your local
+      file.</noscript
+    >
+    <script nonce="NONCE_VALUE" type="module">/*SETUP_JS*/</script>
+  </body>
+</html>

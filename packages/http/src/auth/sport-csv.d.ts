@@ -1,0 +1,9 @@
+declare const source: string;
+export default source;
+export function readWorkouts(text: string): Array<{
+  sport: string;
+  date: string;
+  instant: number;
+  seconds: number;
+  meters: number | null;
+}>;
