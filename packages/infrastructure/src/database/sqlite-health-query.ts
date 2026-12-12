@@ -39,6 +39,19 @@ interface CoverageRow {
 export class SqliteHealthQuery implements HealthReadModel, HealthCoverageReadModel {
   constructor(private readonly database: Database) {}
 
+  // Include failed attempts so a failed oldest or latest batch still reads as a gap.
+  workoutBounds() {
+    const row = this.database
+      .query<{ startAt: string | null; endAt: string | null }, []>(
+        `SELECT MIN(start_at) AS startAt, MAX(end_at) AS endAt FROM (
+         SELECT start_at, end_at FROM coverage_intervals WHERE metric_key='workouts'
+         UNION ALL SELECT MIN(started_at), MAX(started_at) FROM workouts
+       )`,
+      )
+      .get();
+    return row?.startAt && row.endAt ? { startAt: row.startAt, endAt: row.endAt } : undefined;
+  }
+
   workouts(input: WorkoutQuery): WorkoutPage {
     workoutQuerySchema.parse(input);
     const offset = input.offset ?? 0;

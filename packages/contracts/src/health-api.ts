@@ -106,6 +106,12 @@ export const healthStatusSchema = archiveHealthStatusSchema
   .extend({
     /** Added by the dashboard server; absent from the archive-only status (e.g. MCP). */
     network: networkExposureSchema.exactOptional(),
+    workoutBounds: z
+      .strictObject({
+        startAt: canonicalTimestampSchema,
+        endAt: canonicalTimestampSchema,
+      })
+      .exactOptional(),
   })
   .strict();
 export type HealthStatusContract = z.infer<typeof healthStatusSchema>;

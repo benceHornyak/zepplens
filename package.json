@@ -11,6 +11,7 @@
   ],
   "scripts": {
     "build": "bun tooling/build.ts",
+    "build:site": "bun tooling/build-site.ts",
     "build:release": "bun tooling/release.ts",
     "build:release:native": "bun tooling/release.ts --native",
     "check:release:native": "bun tooling/smoke-native-release.ts",

@@ -7,21 +7,32 @@ import {
   newestCompleteCoverage,
   summarizeCoverage,
 } from "@zepplens/contracts";
-import { type ReactNode, useMemo, useState } from "react";
-import { RangeControl } from "../components/RangeControl";
-import { type RangeDays, rangeHeading, recentRange } from "../lib/time";
+import type { ReactNode } from "react";
+import { useHistoryRange } from "../components/RangeControl";
 import { coverageQueryOptions } from "../queries";
 
 export function DataHealth({ status }: { status: HealthStatusContract | undefined }) {
-  const [days, setDays] = useState<RangeDays>(30);
-  const coverageRange = useMemo(() => recentRange(days), [days]);
+  const {
+    controls,
+    heading,
+    range: coverageRange,
+    pagination,
+  } = useHistoryRange(30, "Coverage date range");
   const coverage = useQuery(coverageQueryOptions(coverageRange));
+  const olderEnd = coverage.data?.truncated
+    ? newestCompleteCoverage(coverage.data, coverageRange).range.startAt
+    : undefined;
   return (
     <DataHealthView
       coverage={coverage.isError ? "error" : coverage.data}
       coverageRange={coverageRange}
-      days={days}
-      onDaysChange={setDays}
+      heading={heading}
+      controls={
+        <>
+          {controls}
+          {pagination(olderEnd)}
+        </>
+      }
       onRetry={() => void coverage.refetch()}
       status={status}
     />
@@ -32,16 +43,16 @@ export function DataHealthView({
   coverage,
   coverageRange,
   status,
-  days = 30,
-  onDaysChange,
+  heading = "Last 30 days",
+  controls,
   onRetry,
 }: {
   /** A newest-first coverage read of `coverageRange`. */
   coverage: CoverageResponseContract | "error" | undefined;
   coverageRange: { endAt: string; startAt: string };
   status: HealthStatusContract | undefined;
-  days?: RangeDays;
-  onDaysChange?: ((days: RangeDays) => void) | undefined;
+  heading?: string;
+  controls?: ReactNode;
   onRetry?: (() => void) | undefined;
 }) {
   const rows = [
@@ -67,8 +78,8 @@ export function DataHealthView({
       </section>
       <CoverageSummary
         coverage={coverage}
-        days={days}
-        onDaysChange={onDaysChange}
+        heading={heading}
+        controls={controls}
         onRetry={onRetry}
         range={coverageRange}
       />
@@ -78,14 +89,14 @@ export function DataHealthView({
 
 function CoverageSummary({
   coverage,
-  days,
-  onDaysChange,
+  heading,
+  controls,
   onRetry,
   range,
 }: {
   coverage: CoverageResponseContract | "error" | undefined;
-  days: RangeDays;
-  onDaysChange?: ((days: RangeDays) => void) | undefined;
+  heading: string;
+  controls?: ReactNode;
   onRetry?: (() => void) | undefined;
   range: { endAt: string; startAt: string };
 }) {
@@ -130,11 +141,9 @@ function CoverageSummary({
       <div className="section-heading">
         <div>
           <span className="kicker">Coverage</span>
-          <h2 id="coverage-heading">{`${rangeHeading(days)}, per metric`}</h2>
+          <h2 id="coverage-heading">{`${heading}, per metric`}</h2>
         </div>
-        {onDaysChange && (
-          <RangeControl label="Coverage date range" onChange={onDaysChange} value={days} />
-        )}
+        {controls}
       </div>
       <p>
         Counts are coverage intervals: one per day for daily metrics, one per sync window for other

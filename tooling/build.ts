@@ -1,7 +1,7 @@
 import { readFile, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { cliBundleConfig, webBundleConfig } from "./bundle-config";
-import { inlineAssets } from "./inline-assets";
+import { inlineDashboard } from "./inline-assets";
 import { bunRuntimeNotice, generateThirdPartyNotices } from "./third-party-notices";
 
 const root = resolve(import.meta.dir, "..");
@@ -39,14 +39,3 @@ await Bun.write(
 );
 
 console.log("Production build: pass");
-
-async function inlineDashboard(directory: string): Promise<string> {
-  const indexPath = resolve(directory, "index.html");
-  const html = await Bun.file(indexPath).text();
-  const stylesheet = html.match(/<link[^>]+href="\.\/(.+?\.css)"[^>]*>/);
-  const script = html.match(/<script[^>]+src="\.\/(.+?\.js)"[^>]*><\/script>/);
-  if (!stylesheet?.[1] || !script?.[1]) throw new Error("Web build assets could not be inlined");
-  const css = await Bun.file(resolve(directory, stylesheet[1])).text();
-  const javascript = await Bun.file(resolve(directory, script[1])).text();
-  return inlineAssets(html, stylesheet[0], script[0], css, javascript);
-}

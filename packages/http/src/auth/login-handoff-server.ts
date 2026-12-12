@@ -1,10 +1,9 @@
 import { LoginAttemptError, LoginAttemptRegistry } from "@zepplens/application";
-
+import csvScript from "@zepplens/contracts/sport-csv" with { type: "text" };
 import styles from "./onboarding.css" with { type: "text" };
 import onboarding from "./onboarding.html" with { type: "text" };
 import script from "./onboarding.js" with { type: "text" };
 import { type SetupSync, setupActions } from "./setup-actions";
-import csvScript from "./sport-csv.js" with { type: "text" };
 
 declare const SETUP_FONTS: string;
 export interface LoginHandoffSession {
@@ -53,7 +52,9 @@ export function startLoginHandoffServer(options: LoginHandoffOptions): LoginHand
     createState: options.createState ?? createLoginState,
     now,
   });
-  const attempt = attempts.begin(options.timeoutMs ?? 15 * 60_000);
+  const timeoutMs = options.timeoutMs ?? 15 * 60_000;
+  const attempt = attempts.begin(timeoutMs);
+  let expiresAt = attempt.expiresAt;
   const encodedState = encodeURIComponent(attempt.state);
   let current = attempt;
   const maxBytes = options.maxBytes ?? defaultMaxBytes;
@@ -98,7 +99,7 @@ export function startLoginHandoffServer(options: LoginHandoffOptions): LoginHand
         .replace("/*SETUP_JS*/", () => `${csvScript}\n${script}`)
         .replace("/*FONT_VALUE*/", typeof SETUP_FONTS === "string" ? SETUP_FONTS : "")
         .replaceAll("NONCE_VALUE", nonce)
-        .replace("EXPIRES_VALUE", String(attempt.expiresAt))
+        .replace("EXPIRES_VALUE", String(expiresAt))
         .replace("LIMIT_VALUE", String(maxBytes))
         .replace(
           "/callback/CALLBACK_VALUE",
@@ -122,8 +123,23 @@ export function startLoginHandoffServer(options: LoginHandoffOptions): LoginHand
     }
 
     if (action && actions) {
-      const outcome = actions.act(request.headers.get("x-setup-action"));
-      return outcome ? json(outcome) : textResponse("Invalid setup action", 409);
+      const actionName = request.headers.get("x-setup-action");
+      const outcome = actions.act(actionName, request.headers.get("x-zepplens-history"));
+      if (!outcome) return textResponse("Invalid setup action", 409);
+      if (actionName === "sync") {
+        // Only a verified, user-initiated import may outlast the login deadline.
+        // Leave the credential challenge expired, and give the result its own idle timer.
+        clearTimeout(timeout);
+        expiresAt = 0;
+        void actions.drain()?.then(() => {
+          if (settled) return;
+          expiresAt = now() + timeoutMs;
+          armTimeout();
+        });
+      }
+      const result = json(outcome);
+      result.headers.set("x-setup-expires", String(expiresAt));
+      return result;
     }
     const operation = request.headers.get("x-setup-action");
     const check = operation === "check" ? options.onCheck : undefined;
@@ -188,16 +204,19 @@ export function startLoginHandoffServer(options: LoginHandoffOptions): LoginHand
 
   host = `127.0.0.1:${server.port}`;
   origin = `http://${host}`;
-  timeout = setTimeout(
-    () => {
-      attempts.cancel(current.state);
-      handlerCancellation.abort();
-      settle("reject", new LoginAttemptError("expired", "Login attempt expired"));
-      server.stop(true);
-    },
-    Math.max(0, attempt.expiresAt - now()),
-  );
-  timeout.unref?.();
+  function armTimeout() {
+    timeout = setTimeout(
+      () => {
+        attempts.cancel(current.state);
+        handlerCancellation.abort();
+        settle("reject", new LoginAttemptError("expired", "Login attempt expired"));
+        server.stop(true);
+      },
+      Math.max(0, expiresAt - now()),
+    );
+    timeout.unref?.();
+  }
+  armTimeout();
 
   const forceStopped = Promise.withResolvers<void>();
   const forceStop = async () => {

@@ -514,3 +514,49 @@ describe("guided setup", () => {
     expect(aborted).toBe(true);
   });
 });
+
+test("guided imports retain the chosen range on reload and allow stopping a long sync", async () => {
+  const requests: (string | undefined)[] = [];
+  const session = startLoginHandoffServer({
+    resume: true,
+    onHar: async () => {
+      throw new Error("unexpected file");
+    },
+    sync: async (signal, progress, from) => {
+      requests.push(from);
+      progress(2);
+      await new Promise<void>((_, reject) =>
+        signal.addEventListener("abort", () => reject(new Error("cancelled"))),
+      );
+    },
+  });
+  sessions.push(session);
+  const origin = new URL(session.pageUrl).origin;
+  const html = await (await fetch(session.pageUrl)).text();
+  const path = html.match(/let path = "(\/setup\/[^"]+)"/)?.[1];
+  if (!path) throw new Error("Missing setup path");
+  const post = (actionPath: string, action: string, history?: string) =>
+    fetch(new URL(actionPath, origin), {
+      method: "POST",
+      headers: {
+        origin,
+        "x-setup-action": action,
+        ...(history ? { "x-zepplens-history": history } : {}),
+      },
+    });
+  expect((await post(path, "sync", "2025-02-29")).status).toBe(409);
+  expect(requests).toHaveLength(0);
+  const started = await post(path, "sync", "2024-01-01");
+  expect(started.headers.get("x-setup-expires")).toBe("0");
+  const result = (await started.json()) as { path: string };
+  expect(result).toMatchObject({ from: "2024-01-01", batches: 2, phase: "running" });
+  expect(await (await fetch(session.pageUrl)).text()).toContain(result.path);
+  expect((await post(path, "cancel")).status).toBe(404);
+  expect((await post(result.path, "cancel")).status).toBe(200);
+  const stopped = await post(result.path, "progress");
+  expect(Number(stopped.headers.get("x-setup-expires"))).toBeGreaterThan(Date.now());
+  expect(await stopped.json()).toMatchObject({ phase: "cancelled", from: "2024-01-01" });
+  expect(requests).toEqual(["2024-01-01"]);
+  expect((await post(result.path, "finish")).status).toBe(200);
+  await session.completed;
+});

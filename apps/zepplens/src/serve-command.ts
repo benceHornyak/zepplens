@@ -52,7 +52,7 @@ export async function serveArchive(options: ServeArchiveOptions): Promise<void> 
       opened = undefined;
     }
   } finally {
-    server.stop();
+    await server.stop();
   }
 }
 

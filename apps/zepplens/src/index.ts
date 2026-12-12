@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import {
   AuthenticationError,
   CompleteAuthentication,
+  type CredentialSecretStore,
   LoginAttemptError,
   SyncCancelledError,
   SyncHealthData,
@@ -12,6 +13,7 @@ import {
 import { zepplensVersion } from "@zepplens/contracts";
 import {
   DashboardServerError,
+  GuidedSyncError,
   startDashboardServer,
   startLoginHandoffServer,
 } from "@zepplens/http";
@@ -154,8 +156,14 @@ async function login(
             },
             ...(command === "setup"
               ? {
-                  sync: (syncSignal, progress) =>
-                    syncArchive([], syncSignal, progress, verified?.accountId ?? connectedAccount),
+                  sync: (syncSignal, progress, from) =>
+                    guidedSync(
+                      secrets,
+                      syncSignal,
+                      progress,
+                      verified?.accountId ?? connectedAccount,
+                      from,
+                    ),
                   onFinish: (open) => {
                     openDashboard = open;
                   },
@@ -186,24 +194,70 @@ async function login(
   }
 }
 
+class MissingConnection extends CliError {}
+
+function syncFailureReason(error: unknown): import("@zepplens/contracts").SyncFailure {
+  for (const cause of causeChain(error)) {
+    if (cause instanceof MissingConnection || cause instanceof AuthenticationError) return "auth";
+    if (cause instanceof EncryptedSecretStoreError) return "encrypted";
+    if (cause instanceof DatabaseLockError) return "locked";
+    if (cause instanceof ArchiveAccountMismatchError) return "account";
+    if (cause instanceof ZeppSyncError) {
+      if (cause.status === 401 || cause.status === 403) return "auth";
+      if (cause.status === 429) return "rate_limit";
+      return "zepp";
+    }
+    if (
+      cause instanceof Error &&
+      (cause.name === "TimeoutError" ||
+        ("code" in cause &&
+          ["ENOTFOUND", "ECONNREFUSED", "ETIMEDOUT", "ECONNRESET"].includes(String(cause.code))))
+    )
+      return "network";
+  }
+  return "unknown";
+}
+
+async function guidedSync(
+  store: CredentialSecretStore | undefined,
+  signal: AbortSignal,
+  progress: (count: number) => void,
+  account?: string,
+  from?: string,
+) {
+  try {
+    await syncArchive([], signal, progress, account, from, store);
+  } catch (error) {
+    if (signal.aborted) throw error;
+    const reason = syncFailureReason(error);
+    console.error(`ZeppLens sync failed (${reason})`);
+    throw new GuidedSyncError(reason);
+  }
+}
+
 async function syncArchive(
   args: readonly string[],
   signal: AbortSignal,
   progress?: (count: number) => void,
   expectedAccount?: string,
+  guidedHistoryFrom?: string,
+  store?: CredentialSecretStore,
 ) {
   const paths = currentApplicationDataPaths();
   const syncOptions = parseSyncOptions(args);
-  const secrets = await createSyncSecretStore({
-    encrypted: syncOptions.encryptedStore,
-    encryptedStorePath: join(dirname(paths.authMetadata), "credential.enc.json"),
-    interactive: !!process.stdin.isTTY,
-    passphraseStream: Bun.stdin.stream(),
-  });
+  const secrets =
+    store ??
+    (await createSyncSecretStore({
+      encrypted: syncOptions.encryptedStore,
+      encryptedStorePath: join(dirname(paths.authMetadata), "credential.enc.json"),
+      interactive: !!process.stdin.isTTY,
+      passphraseStream: Bun.stdin.stream(),
+    }));
   await new FileDatabaseWriteLock(paths.databaseLock).runExclusive(async () => {
     const metadata = await new JsonAuthMetadataStore(paths.authMetadata).load();
+    if (!metadata) throw new MissingConnection("ZeppLens is not authenticated");
     const token = await secrets.load();
-    if (!metadata || !token) throw new CliError("ZeppLens is not authenticated");
+    if (!token) throw new MissingConnection("ZeppLens is not authenticated");
     if (expectedAccount && metadata.accountId !== expectedAccount)
       throw new ArchiveAccountMismatchError();
     const opened = await openWritableDatabase(paths.database, paths.backupDirectory, {
@@ -219,6 +273,7 @@ async function syncArchive(
     const backfillOption = syncOptions.backfillFrom
       ? { backfillFrom: syncOptions.backfillFrom }
       : {};
+    // Guided history always refreshes forward cursors first. CLI backfill remains historical only.
     const sources = [
       ...(streamSelection === "all" || streamSelection === "extended"
         ? [new ZeppExtendedSource(credentials, backfillOption)]
@@ -233,6 +288,12 @@ async function syncArchive(
           : []),
       ...(streamSelection === "all" || streamSelection === "daily"
         ? [new ZeppBandDataSource(credentials, backfillOption)]
+        : []),
+      ...(guidedHistoryFrom
+        ? [
+            new ZeppExtendedSource(credentials, { backfillFrom: guidedHistoryFrom }),
+            new ZeppBandDataSource(credentials, { backfillFrom: guidedHistoryFrom }),
+          ]
         : []),
     ];
     const result = await new SyncHealthData(
@@ -304,6 +365,14 @@ async function executeDataCommand(
     }
     if (command === "serve") {
       const serveOptions = parseServeOptions(args);
+      const store = serveOptions.encryptedStore
+        ? await createSyncSecretStore({
+            encrypted: true,
+            encryptedStorePath: join(dirname(paths.authMetadata), "credential.enc.json"),
+            interactive: !!process.stdin.isTTY,
+            passphraseStream: Bun.stdin.stream(),
+          })
+        : undefined;
       const apiToken = serveOptions.apiTokenStdin
         ? await readPipedApiToken(Bun.stdin.stream(), !!process.stdin.isTTY)
         : undefined;
@@ -329,6 +398,8 @@ async function executeDataCommand(
         startServer: (query) =>
           startDashboardServer({
             allowedHosts,
+            sync: (syncSignal, progress, from) =>
+              guidedSync(store, syncSignal, progress, archiveAccountId, from),
             fallbackToFreePort: serveOptions.open && !args.includes("--port"),
             ...(apiToken ? { apiToken } : {}),
             html: dashboardHtml,

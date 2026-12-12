@@ -1,10 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import type { MetricObservationContract } from "@zepplens/contracts";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { SparkChart } from "../components/Charts";
-import { RangeControl } from "../components/RangeControl";
+import { useHistoryRange } from "../components/RangeControl";
 import { HonestEmpty } from "../components/States";
-import { type RangeDays, rangeHeading, recentRange } from "../lib/time";
 import { metricQueryOptions } from "../queries";
 
 export const metricLabels: Record<string, { label: string; unit: string }> = {
@@ -26,9 +25,17 @@ export const metricLabels: Record<string, { label: string; unit: string }> = {
 
 export function MetricsPage() {
   const [metric, setMetric] = useState("steps");
-  const [days, setDays] = useState<RangeDays>(7);
-  const range = useMemo(() => recentRange(days), [days]);
-  const selectedMetric = useQuery(metricQueryOptions(metric, range));
+  const { controls, heading, range, pagination, resetPage } = useHistoryRange(
+    7,
+    "Metric date range",
+  );
+  const selectedMetric = useQuery({ ...metricQueryOptions(metric, range), gcTime: 60_000 });
+  const first = selectedMetric.data?.observations[0]?.observedAt;
+  // Include the boundary instant again so observations tied across pages are visible.
+  const olderEnd =
+    first && selectedMetric.data?.truncated
+      ? new Date(Date.parse(first) + 1).toISOString()
+      : undefined;
   const status = selectedMetric.isError ? "error" : selectedMetric.isPending ? "loading" : "ready";
 
   return (
@@ -38,7 +45,10 @@ export function MetricsPage() {
           <label htmlFor="metric-select">Metric</label>
           <select
             id="metric-select"
-            onChange={(event) => setMetric(event.target.value)}
+            onChange={(event) => {
+              resetPage();
+              setMetric(event.target.value);
+            }}
             value={metric}
           >
             {Object.entries(metricLabels).map(([key, { label }]) => (
@@ -48,11 +58,12 @@ export function MetricsPage() {
             ))}
           </select>
         </div>
-        <RangeControl label="Metric date range" onChange={setDays} value={days} />
+        {controls}
       </div>
       <MetricPage
+        controls={pagination(olderEnd)}
         data={selectedMetric.data?.observations}
-        heading={rangeHeading(days)}
+        heading={heading}
         onRetry={() => void selectedMetric.refetch()}
         status={status}
         subtitle="Observed values remain separate from gaps."

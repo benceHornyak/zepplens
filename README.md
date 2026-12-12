@@ -11,7 +11,7 @@ Sync from Zepp, explore your history offline, and ask questions with an AI assis
   <img src="site/dashboard-light.png" alt="ZeppLens weekly dashboard showing activity, sleep and heart rate from a sample archive">
 </picture>
 
-*Dashboard preview with synthetic data.*
+*Dashboard preview with synthetic data.* To explore a sample archive, run `bun run build:site` after installing dependencies and open `dist/site/demo.html`. The built demo runs offline without installation or credentials.
 
 ## Find your last 10K
 
@@ -26,7 +26,9 @@ zepplens sync --backfill-from 2024-01-01 --streams workouts
 zepplens export --from 2024-01-01 --to 2024-12-31 --format json --include-workouts --output 2024.json
 ```
 
-The dashboard’s **Workouts** view covers the last 7, 30 or 90 days. For older runs, use the JSON export or [ask your archive](#ask-your-archive). The available history depends on what Zepp returns for your account.
+In **Workouts**, select **All years**, search for running and set **Min km** to 10. Check the coverage warning before drawing conclusions about missing runs. Records reflect the current selection. The fastest 5K and 10K use complete runs up to 2% over the target distance.
+
+In **Insights**, choose a year and select a day on the heatmap to see its workouts. Compare your last seven complete days with the previous four weeks. Save a workout or yearly recap as a PNG after reviewing it. The cards omit routes, heart rate and account identifiers.
 
 ## Get started
 
@@ -66,12 +68,20 @@ For other platforms, checksums and installation on your `PATH`, see [installatio
 **Try it without signing in.** In the first-run guide, choose **Preview workouts** and select an unzipped Zepp `SPORT.csv`. See your latest 10K and browse the file in your browser. This temporary preview leaves your archive untouched. [Supported export format](docs/reference.md#preview-a-workout-export)
 
 1. Run `zepplens setup --open` if you haven't already. Choose **Show me how** for browser instructions or **I have a HAR file** to skip ahead. You can also drop the file onto the welcome screen. Review the filename, choose **Verify connection**, then delete the original after verification. A valid saved session skips this step.
-2. Choose **Sync recent data**, then **Open dashboard**. The first sync covers roughly 30 days.
+2. Choose 30 days, 365 days, all available history back to 2010, or a start date. Start the sync and choose **Open dashboard**. Longer imports save progress in batches.
 3. Keep the terminal open while you browse. Press Ctrl+C to stop the dashboard. Your archive stays on disk.
 
-Run `zepplens sync` to refresh your archive and `zepplens serve --open` to browse it again. [Schedule updates](docs/reference.md#background-sync-without-a-resident-app) with your operating system if you prefer.
+Click **Sync** to refresh your local dashboard. Use the arrow beside it to import older history. Run `zepplens serve --open` to browse again. [Schedule updates](docs/reference.md#background-sync-without-a-resident-app) with your operating system if you prefer.
+
+## Import without signing in
+
+Run `zepplens serve --open` and choose **Imports**. Drop in a Zepp export ZIP containing one `SPORT.csv`, a TCX activity, a timed GPX track or an Apple Health `export.xml`. For an encrypted ZIP, extract `SPORT.csv` locally first. Review the workouts and choose **Save to this browser**.
+
+Workouts and Insights combine these summaries with synced activities. Imports stay in the current browser profile at the same address and port. Clearing site data removes them. Keep the original exports because SQLite backups, CLI exports and MCP tools only cover the synced archive. [Formats and limits](docs/reference.md#local-dashboard)
 
 ## Ask your archive
+
+For a local answer, start Ollama with an installed GGUF model. In **Insights**, review the summary, choose **Find local models**, select a model and click **Ask locally**. ZeppLens sends your question and the displayed summary to Ollama on this computer.
 
 Connect a local MCP client to the same archive the dashboard reads. Try asking
 

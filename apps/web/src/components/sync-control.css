@@ -1,0 +1,154 @@
+.sync-control {
+  display: inline-flex;
+  margin-left: auto;
+  margin-right: 12px;
+  align-items: center;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.sync-control button {
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  border-radius: 20px;
+}
+.sync-control button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.sync-control .sync-now,
+.sync-control .sync-more {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  gap: 7px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.sync-control .sync-more {
+  padding: 0 10px;
+  position: relative;
+}
+.sync-more::before {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: 0;
+  width: 1px;
+  background: var(--line);
+}
+.sync-control button:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.sync-control svg {
+  width: 16px;
+  height: 16px;
+}
+.sync-now svg {
+  color: var(--accent);
+  width: 18px;
+  height: 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sync-running {
+    animation: sync-rotate 1.4s linear infinite;
+  }
+}
+@keyframes sync-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.sync-control .sync-dialog {
+  width: min(418px, calc(100% - 32px));
+  border: 1px solid var(--line);
+  padding: 24px;
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 20px;
+  box-shadow: 0 20px 70px #0002;
+}
+.sync-dialog::backdrop {
+  background: #12110f73;
+}
+.sync-dialog .sync-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sync-control .sync-close {
+  width: 36px;
+  height: 36px;
+  font-size: 22px;
+}
+.sync-dialog h2 {
+  margin: 8px 0 16px;
+  font-size: 28px;
+  letter-spacing: -0.05em;
+}
+.sync-dialog p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.sync-dialog [role="alert"] {
+  color: var(--danger);
+}
+.sync-dialog label {
+  font-size: 14px;
+  font-weight: 650;
+}
+.sync-dialog input,
+.sync-dialog select {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
+}
+.sync-dialog .sync-submit,
+.sync-dialog .sync-recent {
+  width: 100%;
+  padding: 12px;
+  border-radius: 24px;
+}
+.sync-dialog .sync-submit {
+  color: var(--bg);
+  background: var(--ink);
+}
+.sync-dialog .sync-submit:hover:not(:disabled) {
+  color: white;
+  background: #bd390e;
+}
+.sync-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 480px) {
+  .topbar:has(.sync-control) .eyebrow {
+    display: none;
+  }
+  .sync-control {
+    margin-right: 6px;
+  }
+  .sync-control .sync-now {
+    padding: 0 9px;
+  }
+}
+@media (max-width: 380px) {
+  .sync-now svg {
+    display: none;
+  }
+  .sync-control .sync-more {
+    padding: 0 7px;
+  }
+}

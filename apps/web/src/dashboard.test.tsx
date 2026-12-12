@@ -147,17 +147,17 @@ describe("SparkChart aspect ratio and Y-axis ticks", () => {
 });
 
 describe("navigation icons and CSS accessibility fixes", () => {
-  test("renders 6 distinct aria-hidden SVG icons in the sidebar nav", () => {
+  test("renders 7 distinct aria-hidden SVG icons in the sidebar nav", () => {
     const html = renderAt("/");
     const buttons = [...html.matchAll(/<button[^>]*class="nav-item[^"]*"[^>]*>(.*?)<\/button>/g)];
-    expect(buttons.length).toBe(6);
+    expect(buttons.length).toBe(7);
 
     const svgs = buttons.map((match) => match[1]?.match(/<svg[^>]*>.*?<\/svg>/)?.[0] ?? "");
     for (const svg of svgs) {
       expect(svg).toContain('aria-hidden="true"');
       expect(svg).toContain('class="nav-icon"');
     }
-    expect(new Set(svgs).size).toBe(6);
+    expect(new Set(svgs).size).toBe(7);
     expect(html).not.toContain("nav-dot");
   });
 

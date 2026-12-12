@@ -28,7 +28,10 @@ interface ZeppBandDataSourceOptions {
 }
 
 export class ZeppSyncError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
     super(message);
     this.name = "ZeppSyncError";
   }
@@ -221,9 +224,10 @@ export class ZeppBandDataSource implements SyncDataSource {
       throw new ZeppSyncError("Zepp sync redirect was rejected");
     }
     if (response.status === 401 || response.status === 403) {
-      throw new ZeppSyncError("Stored Zepp authentication was rejected");
+      throw new ZeppSyncError("Stored Zepp authentication was rejected", response.status);
     }
-    if (response.status === 429) throw new ZeppSyncError("Zepp sync was rate limited");
+    if (response.status === 429)
+      throw new ZeppSyncError("Zepp sync was rate limited", response.status);
     if (response.status >= 500) {
       throw new ZeppSyncError(`Zepp sync service is unavailable (HTTP ${response.status})`);
     }

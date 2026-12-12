@@ -8,10 +8,15 @@ import {
   parseCoverageQuery,
   parseMetricSeriesQuery,
   parseWorkoutQuery,
+  syncRequestSchema,
   UnknownMetricError,
 } from "@zepplens/contracts";
 
+import { ollamaResponse } from "./ollama";
+import { type ArchiveSync, createSyncJob, historyStart } from "./sync-job";
+
 interface DashboardServerOptions {
+  sync?: ArchiveSync;
   allowedHosts?: readonly string[];
   fallbackToFreePort?: boolean;
   apiToken?: string;
@@ -22,7 +27,7 @@ interface DashboardServerOptions {
 }
 
 export interface DashboardServer {
-  stop(): void;
+  stop(): void | Promise<void>;
   url: URL;
   urls: readonly URL[];
 }
@@ -51,23 +56,55 @@ export function startDashboardServer(options: DashboardServerOptions): Dashboard
     throw new Error("Dashboard allowed hosts are invalid");
   }
   const authorities = new Set<string>();
+  const shutdown = new AbortController();
+  const job =
+    hostname === "127.0.0.1" && options.sync
+      ? createSyncJob(options.sync, shutdown.signal)
+      : undefined;
   const bind = (listenPort: number) =>
     Bun.serve({
-      fetch(request) {
+      async fetch(request) {
         try {
           const authority = request.headers.get("host");
           if (!authority || !authorities.has(authority)) return forbidden();
           const requestOrigin = request.headers.get("origin");
           if (requestOrigin && requestOrigin !== `http://${authority}`) return forbidden();
+          const url = new URL(request.url);
+          const syncJob = url.pathname === "/api/v1/sync" ? job : undefined;
+          if (
+            request.method === "POST" &&
+            hostname === "127.0.0.1" &&
+            (syncJob || url.pathname === "/api/v1/ollama")
+          ) {
+            if (requestOrigin !== `http://${authority}`) return forbidden();
+            if (!isAuthorized(request, options.apiToken)) return unauthorized();
+            if (
+              url.search ||
+              request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !==
+                "application/json"
+            )
+              return json({ error: "invalid_request" }, 400);
+            if (!syncJob) return await ollamaResponse(request);
+            const parsed = syncRequestSchema.safeParse(await request.json().catch(() => null));
+            if (!parsed.success) return json({ error: "invalid_request" }, 400);
+            if (parsed.data.action === "cancel") {
+              const accepted = syncJob.cancel(parsed.data.id);
+              return json(syncJob.snapshot(), accepted ? 202 : 409);
+            }
+            const from = historyStart(parsed.data.history ?? null);
+            if (from === false) return json({ error: "invalid_date" }, 400);
+            const started = syncJob.start(from);
+            return json(syncJob.snapshot(), started ? 202 : 409);
+          }
           if (request.method !== "GET" && request.method !== "HEAD") {
             return new Response("Method Not Allowed", {
               headers: { ...plainHeaders, allow: "GET, HEAD" },
               status: 405,
             });
           }
-          const url = new URL(request.url);
           if (url.pathname.startsWith("/api/")) {
             if (!isAuthorized(request, options.apiToken)) return unauthorized();
+            if (syncJob && !url.search) return json(syncJob.snapshot());
             return apiResponse(url, options.query, network);
           }
           if (url.pathname.includes(".")) {
@@ -88,7 +125,7 @@ export function startDashboardServer(options: DashboardServerOptions): Dashboard
         }
       },
       hostname,
-      maxRequestBodySize: 1_024,
+      maxRequestBodySize: hostname === "127.0.0.1" ? 64 * 1024 : 1024,
       port: listenPort,
     });
   let server: ReturnType<typeof bind>;
@@ -111,7 +148,11 @@ export function startDashboardServer(options: DashboardServerOptions): Dashboard
   const urls = hosts.map((host) => new URL(`http://${host}:${server.port}/`));
   for (const host of hosts) authorities.add(`${host}:${server.port}`);
   return {
-    stop: () => server.stop(true),
+    async stop() {
+      shutdown.abort();
+      await server.stop(true);
+      await job?.drain();
+    },
     url: urls[0] ?? new URL(`http://127.0.0.1:${server.port}/`),
     urls,
   };
@@ -148,7 +189,7 @@ function apiResponse(
   }
   if (url.pathname === "/api/v1/status") {
     if (url.searchParams.size > 0) return json({ error: "invalid_status_query" }, 400);
-    return json({ ...query.status(), network });
+    return json({ ...query.status(), network, workoutBounds: query.workoutBounds?.() });
   }
   if (url.pathname === "/api/v1/coverage") {
     let parsed: ReturnType<typeof parseCoverageQuery>;

@@ -5,5 +5,6 @@ export function readWorkouts(text: string): Array<{
   date: string;
   instant: number;
   seconds: number;
+  calories: number | null;
   meters: number | null;
 }>;

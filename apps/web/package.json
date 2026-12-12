@@ -9,6 +9,10 @@
     "@types/react-dom": "^19.2.5",
     "@zepplens/contracts": "workspace:*",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "sax": "1.6.1"
+  },
+  "devDependencies": {
+    "@types/sax": "1.2.7"
   }
 }

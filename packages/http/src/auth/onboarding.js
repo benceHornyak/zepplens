@@ -1,6 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
-const expires = Number("EXPIRES_VALUE");
+let expires = Number("EXPIRES_VALUE");
 const limit = Number("LIMIT_VALUE");
 let path = "/callback/CALLBACK_VALUE";
 const returning = path.startsWith("/setup/");
@@ -56,6 +56,7 @@ function page(step, label, title, accent, copy, hint, panel, actions = []) {
     else el.removeAttribute("aria-current");
   });
   $("#alternatives").hidden = panel !== "figure" || step !== 0 || !actions.length;
+  $("#import-range").hidden = true;
   $("#label").textContent = label;
   const em = document.createElement("em");
   em.textContent = accent;
@@ -235,7 +236,7 @@ function guide() {
     ],
   );
 }
-const browser = $("select");
+const browser = $("#guide select");
 const agent = navigator.userAgent;
 browser.value = navigator.brave
   ? "Brave"
@@ -389,10 +390,17 @@ const errors = {
 async function send(action, body) {
   const response = await fetch(path, {
     method: "POST",
-    headers: { "x-setup-action": action },
+    headers: {
+      "x-setup-action": action,
+      ...(action === "sync" && historyChoice() ? { "x-zepplens-history": historyChoice() } : {}),
+    },
     body,
     redirect: "error",
   });
+  // A late cancellation must not overwrite the next attempt’s URL or expiry.
+  if (action === "cancel") return response.body?.cancel();
+  if (response.headers.has("x-setup-expires"))
+    expires = Number(response.headers.get("x-setup-expires"));
   const result = await response.json();
   if (result.path || result.retry) path = result.path || result.retry;
   if (!response.ok && !result.retry) throw new Error();
@@ -458,6 +466,23 @@ async function verify(saved) {
     busy = false;
   }
 }
+const range = $("#history-range");
+const date = $("#history-date");
+date.max = new Date(Date.now() - Math.max(0, new Date().getTimezoneOffset()) * 60_000)
+  .toISOString()
+  .slice(0, 10);
+function historyChoice() {
+  return range.value === "custom" ? date.value : range.value;
+}
+range.onchange = () => {
+  date.hidden = range.value !== "custom";
+  $("#range-note").textContent = range.value
+    ? "A longer import can take a while. It updates recent data first and resumes older history from the last saved batch."
+    : "";
+  $("#buttons button").textContent = range.value
+    ? "Sync and import history →"
+    : "Sync recent data →";
+};
 function connected(saved) {
   page(
     3,
@@ -476,13 +501,15 @@ function connected(saved) {
       ["Finish for now", () => closeSetup("finish")],
     ],
   );
+  $("#import-range").hidden = false;
+  range.onchange();
 }
 async function sync(resume = false) {
-  if (busy) return;
+  if (busy || (!resume && range.value === "custom" && !date.reportValidity())) return;
   busy = true;
   page(
     4,
-    "Recent data",
+    "Local sync",
     "Updating your",
     "archive.",
     "ZeppLens is saving available records on this computer.",
@@ -493,8 +520,31 @@ async function sync(resume = false) {
   try {
     let result = await send(resume ? "progress" : "sync");
     if (result.phase === "ready") return connected(true);
+    if (result.from) {
+      range.value = "custom";
+      date.value = result.from;
+    }
+    if (result.phase === "running") {
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.textContent = "Stop sync";
+      cancel.onclick = async () => {
+        cancel.disabled = true;
+        cancel.textContent = "Stopping…";
+        try {
+          await send("cancel");
+        } catch {
+          /* A concurrent final batch can win. The progress poll is authoritative. */
+        }
+      };
+      $("#buttons").append(cancel);
+    }
     while (result.phase === "running" && !ended) {
-      progress("Sync in progress", result.batches, "Batches saved");
+      progress(
+        result.from ? `History from ${result.from}` : "Sync in progress",
+        result.batches,
+        "Batches saved",
+      );
       await new Promise((resolve) => setTimeout(resolve, 450));
       if (ended) return;
       result = await send("progress");
@@ -507,7 +557,7 @@ async function sync(resume = false) {
         "ready.",
         result.batches +
           " batches saved on this computer. Open the dashboard to explore your data.",
-        "To import older history, choose a start date and run zepplens sync --backfill-from YYYY-MM-DD in your terminal.",
+        "You can import more history anytime from the Sync menu on your local dashboard.",
         "figure",
         [
           ["Open dashboard ↗", () => closeSetup("dashboard")],
@@ -517,11 +567,13 @@ async function sync(resume = false) {
     } else {
       page(
         4,
-        "Sync interrupted",
+        result.phase === "cancelled" ? "Sync stopped" : "Sync interrupted",
         "Let’s try",
         "again.",
         `${result.batches} batches saved during this attempt. Your completed batches are safe.`,
-        "Check your connection. If Zepp rejected the session, run zepplens login again.",
+        result.phase === "cancelled"
+          ? "Resume this import now or come back later."
+          : "Check your connection. If Zepp rejected the session, run zepplens login again.",
         "figure",
         [
           ["Retry sync", () => sync()],
@@ -575,6 +627,10 @@ function unavailable() {
 }
 function tick() {
   if (ended) return;
+  if (!expires) {
+    $("#clock").textContent = "Syncing";
+    return;
+  }
   const left = Math.ceil((expires - Date.now()) / 1000);
   if (left <= 0) return unavailable();
   $("#clock").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left`;

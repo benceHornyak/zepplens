@@ -1,0 +1,117 @@
+.imports .import-file {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  padding: var(--space);
+  gap: calc(var(--space) * 1.5);
+}
+.imports h2,
+.import-title {
+  font-size: clamp(20px, 2.1vw, 30px);
+  letter-spacing: -0.04em;
+  font-weight: 580;
+  margin: 6px 0;
+}
+.imports p,
+.import-formats,
+.import-list small {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.imports b {
+  color: var(--ink);
+}
+.imports [role="alert"] {
+  margin: 0;
+  color: var(--danger);
+}
+.imports a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+.import-section,
+.import-status,
+.imports [role="alert"] {
+  scroll-margin: 20px;
+}
+.import-status:empty {
+  display: none;
+}
+.import-zone {
+  cursor: pointer;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  align-content: center;
+  padding: 32px var(--space);
+  border: 1px dashed color-mix(in srgb, var(--accent) 54%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-soft) 28%, var(--surface));
+}
+.import-zone .text-button {
+  display: grid;
+  place-items: center;
+}
+.import-zone > * {
+  pointer-events: none;
+}
+.import-zone.dragging,
+.import-zone:hover {
+  background: var(--accent-soft);
+}
+.import-zone svg {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  margin-bottom: 12px;
+}
+.import-formats {
+  max-width: 31ch;
+  margin: 4px 0 20px;
+}
+.import-help summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+}
+.import-section {
+  padding: clamp(16px, 2.5vw, 36px);
+}
+.import-actions,
+.import-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.import-actions p {
+  flex-basis: 100%;
+}
+.import-row {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.import-list {
+  list-style: none;
+  padding: 0;
+}
+.import-list li {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  display: grid;
+  gap: 10px;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto minmax(5em, auto);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.import-list small {
+  display: block;
+  font-size: 12px;
+}
+.import-list span {
+  text-align: right;
+}
