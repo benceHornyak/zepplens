@@ -434,7 +434,7 @@ function writeResult(value: unknown, json: boolean): void {
   console.log(json ? JSON.stringify(value) : JSON.stringify(value, null, 2));
 }
 
-if (import.meta.main) {
+async function main() {
   const cancellation = new AbortController();
   const cancel = () => cancellation.abort();
   process.once("SIGINT", cancel);
@@ -454,3 +454,5 @@ if (import.meta.main) {
     setTimeout(() => process.exit(), 2_000).unref();
   }
 }
+
+await main();

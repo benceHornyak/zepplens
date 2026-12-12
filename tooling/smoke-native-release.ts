@@ -24,7 +24,9 @@ const environment = isolatedEnvironment(isolatedHome);
 try {
   const version = await run(["version"]);
   if (version.stdout.trim() !== expectedVersionOutput) {
-    throw new Error(`Version smoke failed: expected ${expectedVersionOutput}`);
+    throw new Error(
+      `Version smoke failed: expected ${expectedVersionOutput}, received ${version.stdout.length} characters`,
+    );
   }
 
   const help = await run(["help"]);
@@ -55,18 +57,16 @@ try {
 }
 
 async function run(args: readonly string[]): Promise<{ stderr: string; stdout: string }> {
-  const child = Bun.spawn([executable, ...args], {
+  const child = Bun.spawnSync([executable, ...args], {
     env: environment,
     stderr: "pipe",
     stdout: "pipe",
+    timeout: 15_000,
   });
-  const [exitCode, stdout, stderr] = await Promise.all([
-    child.exited,
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-  ]);
-  if (exitCode !== 0 || stderr) {
-    throw new Error(`Native command failed (${args[0] ?? "unknown"}, exit ${exitCode})`);
+  const stdout = child.stdout.toString();
+  const stderr = child.stderr.toString();
+  if (child.exitCode !== 0 || stderr) {
+    throw new Error(`Native command failed (${args[0] ?? "unknown"}, exit ${child.exitCode})`);
   }
   return { stderr, stdout };
 }
