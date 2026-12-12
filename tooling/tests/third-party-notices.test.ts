@@ -112,7 +112,7 @@ describe("generateThirdPartyNotices", () => {
     expect(notices).toContain(
       "embeds the Bun 9.9.9 runtime. The licensing statement below is reproduced from bun-types@9.9.9 docs/project/license.mdx.",
     );
-    expect(notices).toContain("those texts are not reproduced in this file");
+    expect(notices).toContain("a versioned collection of upstream notices");
     expect(notices).toContain("Bun itself is MIT-licensed.");
     expect(notices).toContain("\n### Linked\n");
     expect(notices).not.toContain("title: License");
@@ -272,4 +272,18 @@ describe("release notices for the real bundle", () => {
     expect(notices).toContain("JavaScriptCore");
     expect(notices).not.toMatch(/^### @zepplens\//m);
   }, 30_000);
+});
+
+test("the pinned runtime has offline notices for linked libraries and named polyfills", () => {
+  const runtime = bunRuntimeNotice(root);
+  const notices = readFileSync(
+    resolve(root, "tooling/runtime-licenses", `bun-${runtime.statementVersion}.txt`),
+    "utf8",
+  );
+  expect(notices).toContain("GNU LIBRARY GENERAL PUBLIC LICENSE");
+  expect(notices).toContain("GNU LESSER GENERAL PUBLIC LICENSE");
+  const polyfills = runtime.licenseDocument.split("## Polyfills")[1]?.split("## ")[0] ?? "";
+  const names = [...polyfills.matchAll(/\[`([\w-]+)`\]/g)];
+  expect(names.length).toBeGreaterThan(0);
+  for (const [, name] of names) expect(notices).toContain(`### npm-${name}\n`);
 });

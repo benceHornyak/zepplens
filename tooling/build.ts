@@ -1,5 +1,6 @@
 import { readFile, rm } from "node:fs/promises";
 import { resolve } from "node:path";
+import { pinnedBunVersion } from "./bun-version";
 import { cliBundleConfig, webBundleConfig } from "./bundle-config";
 import { inlineDashboard } from "./inline-assets";
 import { bunRuntimeNotice, generateThirdPartyNotices } from "./third-party-notices";
@@ -33,9 +34,14 @@ const fonts = ["DM Sans", "Instrument Serif"].map((name) => {
     (license) => `## ${name}\n\n${license}`,
   );
 });
+const version = pinnedBunVersion(root);
+const runtime = await readFile(
+  resolve(root, `tooling/runtime-licenses/bun-${version}.txt`),
+  "utf8",
+);
 await Bun.write(
   resolve(output, "THIRD_PARTY_NOTICES.md"),
-  `${notices}\n${(await Promise.all(fonts)).join("\n")}`,
+  `${notices}\n${(await Promise.all(fonts)).join("\n")}\n## Additional notices for Bun ${version}\n\n${runtime}`,
 );
 
 console.log("Production build: pass");

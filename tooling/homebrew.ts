@@ -26,11 +26,11 @@ async function archive(root: string, platform: "darwin" | "linux", arch: "arm64"
   try {
     await copyFile(resolve(release, target.artifact), resolve(stage, "zepplens"));
     await copyFile(resolve(root, "LICENSE"), resolve(stage, "LICENSE"));
-    await copyFile(
-      resolve(release, "THIRD_PARTY_NOTICES.md"),
-      resolve(stage, "THIRD_PARTY_NOTICES.md"),
-    );
-    execFileSync("tar", ["-czf", path, "zepplens", "LICENSE", "THIRD_PARTY_NOTICES.md"], {
+    const resources = ["THIRD_PARTY_NOTICES.md", "RUNTIME.md", "zepplens.js"];
+    for (const file of resources) {
+      await copyFile(resolve(release, file), resolve(stage, file));
+    }
+    execFileSync("tar", ["-czf", path, "zepplens", "LICENSE", ...resources], {
       cwd: stage,
       env: { ...process.env, COPYFILE_DISABLE: "1" },
     });
@@ -72,7 +72,8 @@ export async function packageHomebrew(root: string, tag?: string) {
 
   def install
     bin.install "zepplens"
-    doc.install "THIRD_PARTY_NOTICES.md"
+    doc.install "THIRD_PARTY_NOTICES.md", "RUNTIME.md"
+    libexec.install "zepplens.js"
   end
 
   def caveats
