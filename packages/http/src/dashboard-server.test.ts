@@ -451,6 +451,7 @@ async function startOnRandomPort(
     apiToken?: string;
     hostname?: "0.0.0.0" | "127.0.0.1";
     query?: HealthReadModel & HealthCoverageReadModel;
+    sync?: NonNullable<Parameters<typeof startDashboardServer>[0]["sync"]>;
   } = {},
 ) {
   let lastError: unknown;
@@ -468,3 +469,119 @@ async function startOnRandomPort(
   }
   throw lastError;
 }
+
+describe("local dashboard commands", () => {
+  test("requires explicit same-origin JSON and bearer access before starting, cancelling or calling Ollama", async () => {
+    const requests: (string | undefined)[] = [];
+    const apiToken = "test-only-credential".repeat(2);
+    const server = await startOnRandomPort(undefined, {
+      apiToken,
+      sync: async (signal, progress, from) => {
+        requests.push(from);
+        progress(3);
+        if (!from) return;
+        await new Promise<void>((_, reject) =>
+          signal.addEventListener("abort", () => reject(new Error("private message"))),
+        );
+      },
+    });
+    const origin = server.url.origin;
+    const headers = {
+      origin,
+      "content-type": "application/json",
+      authorization: `Bearer ${apiToken}`,
+    };
+    const endpoint = new URL("/api/v1/sync", origin);
+    const post = (body: unknown, overrides: Record<string, string> = {}, url = endpoint) =>
+      fetch(url, {
+        method: "POST",
+        headers: { ...headers, ...overrides },
+        body: JSON.stringify(body),
+      });
+    const read = async () => await (await fetch(endpoint, { headers })).json();
+    try {
+      for (const path of ["sync", "ollama"]) {
+        const url = new URL(`/api/v1/${path}`, origin);
+        for (const invalid of ["", "null", "https://example.invalid"])
+          expect((await post({ action: "start" }, { origin: invalid }, url)).status).toBe(403);
+        expect((await post({ action: "start" }, { authorization: "" }, url)).status).toBe(401);
+        expect(
+          (await post({ action: "start" }, { "content-type": "text/plain" }, url)).status,
+        ).toBe(400);
+      }
+      expect((await fetch(endpoint)).status).toBe(401);
+      for (const invalid of [
+        null,
+        {},
+        [],
+        { action: "start", history: "203x-12-01" },
+        { action: "start", history: "2099-12-01" },
+        { action: "start", command: "shell" },
+        { action: "cancel" },
+      ])
+        expect((await post(invalid)).status).toBe(400);
+      expect(requests).toEqual([]);
+      const active = await post({ action: "start", history: "2024-02-29" });
+      expect(active.status).toBe(202);
+      expect(await active.json()).toEqual({
+        id: 1,
+        from: "2024-02-29",
+        phase: "running",
+        batches: 3,
+      });
+      expect((await post({ action: "start" })).status).toBe(409);
+      expect((await post({ action: "cancel", id: 2 })).status).toBe(409);
+      expect((await post({ action: "cancel", id: 1 })).status).toBe(202);
+      expect(await read()).toMatchObject({ phase: "cancelled" });
+      expect((await post({ action: "start" })).status).toBe(202);
+      expect(await read()).toEqual({ id: 2, phase: "synced", batches: 3 });
+      expect(requests).toEqual(["2024-02-29", undefined]);
+    } finally {
+      await server.stop();
+    }
+  });
+  test("LAN stays read-only even for same-origin requests over loopback", async () => {
+    let calls = 0;
+    const server = await startOnRandomPort(undefined, {
+      hostname: "0.0.0.0",
+      allowedHosts: ["127.0.0.1"],
+      sync: async () => {
+        calls++;
+      },
+    });
+    try {
+      for (const path of ["sync", "ollama"]) {
+        const response = await fetch(new URL(`/api/v1/${path}`, server.url), {
+          method: "POST",
+          headers: { origin: server.url.origin, "content-type": "application/json" },
+          body: '{"action":"start"}',
+        });
+        expect(response.status).toBe(405);
+      }
+      expect(calls).toBe(0);
+    } finally {
+      await server.stop();
+    }
+  });
+  test("shutdown waits until the active writer has released its resources", async () => {
+    let drained = false;
+    const server = await startOnRandomPort(undefined, {
+      sync: async (signal) => {
+        await new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve()));
+        await Bun.sleep(8);
+        drained = true;
+      },
+    });
+    try {
+      const response = await fetch(new URL("/api/v1/sync", server.url), {
+        method: "POST",
+        headers: { origin: server.url.origin, "content-type": "application/json" },
+        body: '{"action":"start"}',
+      });
+      expect(response.status).toBe(202);
+    } finally {
+      await server.stop();
+    }
+    expect(drained).toBe(true);
+  });
+});

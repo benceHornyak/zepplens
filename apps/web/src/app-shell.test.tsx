@@ -24,6 +24,33 @@ afterEach(() => {
 });
 
 describe("app shell", () => {
+  test("imports waits for status and keeps a confirmed local route during a failed refetch", async () => {
+    const client = new QueryClient();
+    expect(renderAt("/imports", client)).toContain("Checking dashboard access");
+    client.setQueryData(["status"], { lastSync: null, network: { exposure: "loopback" } });
+    await expect(
+      client.fetchQuery({
+        queryKey: ["status"],
+        queryFn: async () => {
+          throw new Error("offline");
+        },
+        retry: false,
+      }),
+    ).rejects.toThrow("offline");
+    const html = renderAt("/imports", client);
+    expect(html).toContain("Import workouts");
+    expect(html).not.toContain("Page not found");
+  });
+  test("only a loopback dashboard exposes the browser import library", () => {
+    const client = new QueryClient();
+    client.setQueryData(["status"], { lastSync: null, network: { exposure: "lan" } });
+    expect(renderAt("/imports", client)).toContain("Page not found");
+    client.setQueryData(["status"], { lastSync: null, network: { exposure: "loopback" } });
+    const html = renderAt("/imports", client);
+    expect(html).toContain("<strong>Imports</strong>");
+    expect(html.match(/class="nav-icon"/g)).toHaveLength(8);
+  });
+
   test("an unknown route shows a not-found state whose title matches the content", () => {
     const html = renderAt("/foo");
     expect(html).toContain("<strong>Page not found</strong>");

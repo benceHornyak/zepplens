@@ -9,6 +9,7 @@ import type {
 } from "@zepplens/contracts";
 
 export interface HealthReadModel {
+  workoutBounds?(): HealthStatusContract["workoutBounds"];
   workouts(input: WorkoutQuery): WorkoutPage;
   workout(id: string): Workout | null;
   metricSeries(input: MetricSeriesQueryContract): MetricObservationContract[];

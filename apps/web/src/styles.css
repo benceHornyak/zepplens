@@ -80,6 +80,7 @@ input:focus-visible,
 }
 .sidebar {
   position: sticky;
+  overflow-y: auto;
   top: 0;
   height: 100vh;
   padding: 28px 20px 18px;
@@ -195,6 +196,7 @@ main {
 }
 .page-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space);
   animation: reveal 0.5s ease both;
 }
@@ -798,7 +800,7 @@ main {
 @media (max-width: 640px) {
   .app-shell {
     display: block;
-    padding-bottom: 84px;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
   .sidebar {
     position: fixed;
@@ -820,11 +822,11 @@ main {
   }
   .sidebar nav {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 2px;
   }
   .nav-item {
-    min-height: 54px;
+    min-height: 46px;
     flex-direction: column;
     justify-content: center;
     align-items: center;
@@ -888,5 +890,59 @@ main {
   .page-stack,
   .loading-state i {
     animation: none;
+  }
+}
+
+.demo-link {
+  margin-left: auto;
+  margin-right: 12px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 14px;
+}
+@media (max-width: 640px) {
+  .more-navigation {
+    position: fixed;
+    inset: auto 10px calc(74px + env(safe-area-inset-bottom, 0px)) auto;
+    margin: 0;
+    padding: 6px;
+    width: min(230px, 94vw);
+    max-height: calc(100dvh - 100px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 10px 32px #0002;
+  }
+  .more-navigation .nav-item {
+    width: 100%;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+  .nav-item:has(+ :popover-open) {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .topbar .eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+  .topbar > div {
+    min-width: 0;
+  }
+  .topbar strong {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .demo-link {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .topbar .icon-button {
+    flex-shrink: 0;
   }
 }

@@ -18,4 +18,4 @@ For ongoing sync, the existing handoff now accepts a same-origin request to chec
 
 ## Regression checks
 
-Run `bun test apps/zepplens/src/login-command.test.ts packages/http/src/auth/login-handoff-server.test.ts packages/http/src/auth/sport-csv.test.ts`. These tests use synthetic data. They cover clean setup, restart, failed replacement, untrusted origins, replay, retry, sync consent and CSV validation.
+Run `bun test apps/zepplens/src/login-command.test.ts packages/http/src/auth/login-handoff-server.test.ts packages/contracts/src/sport-csv.test.ts`. These tests use synthetic data. They cover clean setup, restart, failed replacement, untrusted origins, replay, retry, sync consent and CSV validation.

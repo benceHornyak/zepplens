@@ -529,3 +529,22 @@ body.drag::after {
   letter-spacing: -0.05em;
   font-weight: 600;
 }
+
+#import-range {
+  max-width: 430px;
+}
+#import-range label {
+  font-size: 15px;
+  font-weight: 650;
+}
+#import-range :is(input, select) {
+  width: 100%;
+  margin: 8px 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 10px;
+}
+#import-range .hint:empty {
+  display: none;
+}

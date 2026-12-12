@@ -1,9 +1,7 @@
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
 import type { MetricSeriesRead } from "../api";
 import { latestObserved, missingSummary, observedDisplay } from "../components/Charts";
-import { RangeControl } from "../components/RangeControl";
-import { type RangeDays, rangeHeading, recentRange } from "../lib/time";
+import { useHistoryRange } from "../components/RangeControl";
 import { metricQueryOptions } from "../queries";
 import { MetricPage } from "./Metrics";
 
@@ -19,8 +17,7 @@ const sleepStages: readonly StageDescriptor[] = [
 ];
 
 export function SleepPage() {
-  const [days, setDays] = useState<RangeDays>(7);
-  const range = useMemo(() => recentRange(days), [days]);
+  const { controls, heading, range } = useHistoryRange(7, "Sleep date range");
   const sleep = useQuery(metricQueryOptions("sleep_total_minutes", range));
   const deep = useQuery(metricQueryOptions("sleep_deep_minutes", range));
   const light = useQuery(metricQueryOptions("sleep_light_minutes", range));
@@ -36,9 +33,9 @@ export function SleepPage() {
   return (
     <div className="page-stack">
       <MetricPage
-        controls={<RangeControl label="Sleep date range" onChange={setDays} value={days} />}
+        controls={controls}
         data={sleep.data?.observations}
-        heading={rangeHeading(days)}
+        heading={heading}
         onRetry={() => void sleep.refetch()}
         status={sleepStatus}
         subtitle="Nightly totals from the daily Zepp summary. Missing nights are never drawn as zero."
@@ -52,7 +49,7 @@ export function SleepPage() {
             <span className="kicker">Stage breakdown</span>
             <h2 id="sleep-stages-heading">Sleep stages</h2>
           </div>
-          <span className="unit-tag">{rangeHeading(days)}</span>
+          <span className="unit-tag">{heading}</span>
         </div>
         <p className="panel-subtitle">
           Observed stage durations from the daily summary. Missing stages stay blank and are never

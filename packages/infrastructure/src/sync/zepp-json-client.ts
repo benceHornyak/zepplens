@@ -54,7 +54,10 @@ export class ZeppJsonClient {
     );
     if (response.status === 404 || response.status === 410) return null;
     if (!response.ok)
-      throw new ZeppSyncError(`Zepp extended sync request failed (HTTP ${response.status})`);
+      throw new ZeppSyncError(
+        `Zepp extended sync request failed (HTTP ${response.status})`,
+        response.status,
+      );
     const max = 16 * 1024 * 1024;
     if (Number(response.headers.get("content-length")) > max)
       throw new ZeppSyncError("Zepp response too large");

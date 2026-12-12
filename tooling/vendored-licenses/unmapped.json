@@ -3,6 +3,7 @@
   "@modelcontextprotocol/server@2.5.0": "dist/chunk-*.mjs is the rolldown module runtime and dist/shimsNode.mjs re-exports the package's own source-mapped validator; the other chunks have source maps.",
   "react-dom@19.2.8": "Unbundled production builds of React's own sources; React ships no source maps.",
   "react@19.2.8": "Unbundled production builds of React's own sources; React ships no source maps.",
+  "sax@1.6.1": "lib/sax.js is the upstream standalone parser source with an optional Node stream import and no bundle or source map.",
   "scheduler@0.27.0": "Unbundled production build of React's scheduler source; no source maps.",
   "zod@4.6.7": "Per-file compiler output of zod's own sources; no bundler and no source maps."
 }

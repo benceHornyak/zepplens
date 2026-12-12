@@ -10,6 +10,9 @@ import {
   workoutPageSchema,
 } from "@zepplens/contracts";
 
+import { createDemoFetch, isDemo } from "./demo";
+
+const demoFetch = isDemo ? createDemoFetch(Date.now()) : null;
 type Fetcher = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
 let apiToken: string | null = null;
@@ -24,7 +27,7 @@ export function getApiToken(): string | null {
   return apiToken;
 }
 
-function apiHeaders(): Record<string, string> {
+export function apiHeaders(): Record<string, string> {
   return apiToken
     ? { accept: "application/json", authorization: `Bearer ${apiToken}` }
     : { accept: "application/json" };
@@ -40,7 +43,7 @@ async function assertOk(response: Response): Promise<void> {
   throw new ApiError(response.status);
 }
 
-export async function fetchWorkouts(input: WorkoutQuery, fetcher: Fetcher = fetch) {
+export async function fetchWorkouts(input: WorkoutQuery, fetcher: Fetcher = demoFetch ?? fetch) {
   const search = new URLSearchParams({
     startAt: input.startAt,
     endAt: input.endAt,
@@ -62,7 +65,7 @@ export async function fetchCoverage(
     order?: CoverageOrderContract | undefined;
     startAt: string;
   },
-  fetcher: Fetcher = fetch,
+  fetcher: Fetcher = demoFetch ?? fetch,
 ): Promise<CoverageResponseContract> {
   const search = new URLSearchParams({
     startAt: input.startAt,
@@ -85,7 +88,9 @@ export class ApiError extends Error {
   }
 }
 
-export async function fetchStatus(fetcher: Fetcher = fetch): Promise<HealthStatusContract> {
+export async function fetchStatus(
+  fetcher: Fetcher = demoFetch ?? fetch,
+): Promise<HealthStatusContract> {
   const response = await fetcher("/api/v1/status", { headers: apiHeaders() });
   await assertOk(response);
   return parseHealthStatus(await response.json());
@@ -104,7 +109,7 @@ export interface MetricSeriesRead {
  */
 export async function fetchMetricSeries(
   input: { endAt: string; limit: number; metricKey: string; startAt: string },
-  fetcher: Fetcher = fetch,
+  fetcher: Fetcher = demoFetch ?? fetch,
 ): Promise<MetricSeriesRead> {
   const search = new URLSearchParams({
     endAt: input.endAt,

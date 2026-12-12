@@ -87,7 +87,7 @@ describe("runCli", () => {
       "zepplens export --from <YYYY-MM-DD> --to <YYYY-MM-DD> --format <json|csv> [--output <path>] [--include-workouts]",
     );
     expect(help).toContain(
-      "zepplens serve [--open] [--port <port>] [--host <127.0.0.1|0.0.0.0>] [--api-token-stdin]",
+      "zepplens serve [--open] [--port <port>] [--host <127.0.0.1|0.0.0.0>] [--api-token-stdin | --encrypted-store]",
     );
     expect(help).toContain("--api-token-stdin");
   });
@@ -286,6 +286,9 @@ describe("runCli", () => {
       open: true,
       port: 43_921,
     });
+    expect(parseServeOptions(["--encrypted-store", "--open"]).encryptedStore).toBe(true);
+    for (const flags of [["--api-token-stdin"], ["--host", "0.0.0.0"], ["--encrypted-store"]])
+      expect(() => parseServeOptions(["--encrypted-store", ...flags])).toThrow();
     expect(parseServeOptions([])).toEqual({
       hostname: "127.0.0.1",
       open: false,

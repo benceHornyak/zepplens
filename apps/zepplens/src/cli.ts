@@ -70,7 +70,7 @@ Usage:
   zepplens sync [--json] [--encrypted-store] [--backfill-from <YYYY-MM-DD>] [--streams <all|daily|extended|workouts>]
   zepplens status [--json]
   zepplens export --from <YYYY-MM-DD> --to <YYYY-MM-DD> --format <json|csv> [--output <path>] [--include-workouts]
-  zepplens serve [--open] [--port <port>] [--host <127.0.0.1|0.0.0.0>] [--api-token-stdin]
+  zepplens serve [--open] [--port <port>] [--host <127.0.0.1|0.0.0.0>] [--api-token-stdin | --encrypted-store]
   zepplens mcp
   zepplens backup [--json]
   zepplens restore <snapshot> [--json]
@@ -309,11 +309,13 @@ export function parseExportOptions(
 
 export function parseServeOptions(args: readonly string[]): {
   apiTokenStdin?: true;
+  encryptedStore?: true;
   hostname: "0.0.0.0" | "127.0.0.1";
   open: boolean;
   port: number;
 } {
   let apiTokenStdin = false;
+  let encryptedStore = false;
   let hostname: "0.0.0.0" | "127.0.0.1" = "127.0.0.1";
   let hostSeen = false;
   let open = false;
@@ -323,6 +325,10 @@ export function parseServeOptions(args: readonly string[]): {
     const argument = args[index];
     if (argument === "--open" && !open) {
       open = true;
+      continue;
+    }
+    if (argument === "--encrypted-store" && !encryptedStore) {
+      encryptedStore = true;
       continue;
     }
     if (argument === "--api-token-stdin" && !apiTokenStdin) {
@@ -351,7 +357,12 @@ export function parseServeOptions(args: readonly string[]): {
   if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) {
     throw new CliError("Dashboard port must be between 1 and 65535");
   }
+  if (encryptedStore && (apiTokenStdin || hostname !== "127.0.0.1"))
+    throw new CliError(
+      "Dashboard --encrypted-store requires loopback and exclusive use of piped input",
+    );
   return {
+    ...(encryptedStore ? { encryptedStore: true } : {}),
     ...(apiTokenStdin ? { apiTokenStdin: true } : {}),
     hostname,
     open,
@@ -361,7 +372,7 @@ export function parseServeOptions(args: readonly string[]): {
 
 function serveUsage(): CliError {
   return new CliError(
-    "Usage: zepplens serve [--open] [--port <port>] [--host <127.0.0.1|0.0.0.0>] [--api-token-stdin]",
+    "Usage: zepplens serve [--open] [--port <port>] [--host <127.0.0.1|0.0.0.0>] [--api-token-stdin | --encrypted-store]",
   );
 }
 

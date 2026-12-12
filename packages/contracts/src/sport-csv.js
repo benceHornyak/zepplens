@@ -19,11 +19,13 @@ export function readWorkouts(text) {
     if (index < 0 || header.lastIndexOf(key) !== index) throw new Error("Invalid header");
     return index;
   });
+  const energyIndex = header.indexOf("calories(kcal)");
   const records = rows.map((row) => {
     const fields = columns(row);
     if (fields.length !== header.length) throw new Error("Column mismatch");
     const [sport, start, duration, distance] = indexes.map((index) => fields[index]);
-    const match = /^(\d{4}-\d{2}-\d{2})[ T](\d\d:\d\d:\d\d)(Z|[+-]\d\d:?\d\d)$/.exec(start);
+    const energy = fields[energyIndex];
+    const match = /^(\d{4}-\d{2}-\d{2})[ T](\d\d:\d\d:\d\d)\s?(Z|[+-]\d\d:?\d\d)$/.exec(start);
     if (!match || !/^\d{1,6}$/.test(sport)) throw new Error("Invalid workout");
     const [, date, time, offset] = match;
     const stamp = `${date}T${time}`;
@@ -31,13 +33,18 @@ export function readWorkouts(text) {
     if (!Number.isFinite(instant) || new Date(`${stamp}Z`).toISOString().slice(0, 19) !== stamp)
       throw new Error("Invalid date");
     const numeric = /^\d{1,9}(?:\.\d+)?$/;
-    if (!numeric.test(duration) || (distance !== "" && !numeric.test(distance)))
+    if (
+      !numeric.test(duration) ||
+      (distance !== "" && !numeric.test(distance)) ||
+      (energy && !numeric.test(energy))
+    )
       throw new Error("Invalid measurement");
     return {
       sport,
       date,
       instant,
       seconds: Number(duration),
+      calories: energy ? Number(energy) : null,
       meters: distance === "" ? null : Number(distance),
     };
   });

@@ -7,14 +7,15 @@ import {
   newestCompleteCoverage,
   summarizeCoverage,
 } from "@zepplens/contracts";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { latestObserved, MiniBars, observedDisplay } from "../components/Charts";
 import { ErrorState, LoadingState } from "../components/States";
+import { useArchiveNow } from "../lib/archive-clock";
 import { type DayRange, dayMs, recentRange } from "../lib/time";
 import { coverageQueryOptions, metricQueryOptions } from "../queries";
 
 export function Overview({ status }: { status: UseQueryResult<HealthStatusContract> }) {
-  const range = useMemo(() => recentRange(7), []);
+  const range = recentRange(7, useArchiveNow());
   const steps = useQuery({ ...metricQueryOptions("steps", range), enabled: status.isSuccess });
   const sleep = useQuery({
     ...metricQueryOptions("sleep_total_minutes", range),

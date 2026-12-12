@@ -90,7 +90,7 @@ function workoutArchive() {
   const sync = async (
     startAt: string,
     endAt: string,
-    state: "fetched_empty" | "fetched_present" | "not_fetched",
+    state: "fetched_empty" | "fetched_present" | "not_fetched" | "failed",
     startedAt: string[] = [],
   ) => {
     const runId = `run-${endAt}`;
@@ -263,4 +263,19 @@ test("workout pages list newest first with stable offset paging", async () => {
   const tied = listed.filter((w) => w.startedAt === "2026-08-03T07:30:00.000Z").map((w) => w.id);
   expect(tied).toEqual([...tied].sort().reverse());
   archive.db.close();
+});
+
+test("archive bounds include empty and failed intervals without claiming coverage between them", async () => {
+  const archive = workoutArchive();
+  using db = archive.db;
+  const query = new SqliteHealthQuery(db);
+  expect(query.workoutBounds()).toBeUndefined();
+  const startAt = "2010-01-01T00:00:00.000Z";
+  const endAt = "2026-01-01T00:00:00.000Z";
+  await archive.sync(startAt, "2010-01-02T00:00:00.000Z", "fetched_empty");
+  await archive.sync("2025-12-31T00:00:00.000Z", endAt, "failed");
+  expect(query.workoutBounds()).toEqual({ startAt, endAt });
+  expect(archive.page(startAt, "2010-01-04T00:00:00.000Z").fetchedUntil).toBe(
+    "2010-01-02T00:00:00.000Z",
+  );
 });

@@ -27,6 +27,18 @@
         <h1 tabindex="-1">Connect ZeppLens</h1>
         <p id="copy"></p>
         <p class="hint" id="hint"></p>
+        <div id="import-range" hidden>
+          <label for="history-range">How far back?</label>
+          <select id="history-range">
+            <option value="">Recent data · about 30 days on first sync</option>
+            <option value="month">Last 30 days</option>
+            <option value="year">Last 365 days</option>
+            <option value="all">All available since 2010</option>
+            <option value="custom">Choose a start date</option>
+          </select>
+          <input type="date" id="history-date" aria-label="Import history from" min="2010-01-01" required hidden />
+          <p class="hint" id="range-note"></p>
+        </div>
         <p id="alert" role="alert"></p>
         <div class="buttons" id="buttons"></div>
         <div id="alternatives" hidden>

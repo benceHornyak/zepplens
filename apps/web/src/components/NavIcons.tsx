@@ -1,4 +1,12 @@
-export type NavRoute = "overview" | "metrics" | "sleep" | "workouts" | "health" | "settings";
+export type NavRoute =
+  | "overview"
+  | "metrics"
+  | "sleep"
+  | "workouts"
+  | "health"
+  | "insights"
+  | "imports"
+  | "settings";
 
 export function NavIcon({ page }: { page: NavRoute }) {
   return (
@@ -38,6 +46,15 @@ export function NavIcon({ page }: { page: NavRoute }) {
           <path d="M8 2.5h4" />
           <path d="M14.5 5.5l1.5-1.5" />
         </>
+      )}
+      {page === "insights" && (
+        <>
+          <rect x="2" y="4" width="16" height="14" rx="3" />
+          <path d="M6 2v4m8-4v4M2 9h16M6 13h1m3 0h1m3 0h.5" />
+        </>
+      )}
+      {page === "imports" && (
+        <path d="M10 13V2m-4 4 4-4 4 4M3 11v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
       )}
       {page === "health" && (
         <>

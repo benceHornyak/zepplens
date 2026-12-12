@@ -3,7 +3,7 @@ export interface DayRange {
   startAt: string;
 }
 
-export type RangeDays = 7 | 30 | 90;
+export type RangeDays = 7 | 30 | 90 | 365;
 
 export const dayMs = 24 * 60 * 60 * 1000;
 
