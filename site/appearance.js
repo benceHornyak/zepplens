@@ -1,7 +1,7 @@
 // Set the palette before first paint, even when the page is opened as a local file.
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 const root = document.documentElement;
-const key = "zepplens-site-theme";
+const key = "zepplens-theme";
 let preference;
 try {
   preference = localStorage.getItem(key);
