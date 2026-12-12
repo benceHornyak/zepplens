@@ -1,12 +1,15 @@
 // Set the palette before first paint, even when the page is opened as a local file.
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 const root = document.documentElement;
-const key = "zepplens-site-theme";
+const key = "zepplens-theme";
 let preference;
-try {
-  preference = localStorage.getItem(key);
-} catch {
-  // Storage may be disabled. Switching still works for the current page.
+function restoreTheme() {
+  try {
+    preference = localStorage.getItem(key);
+  } catch {
+    // Keep the in-memory preference when storage is disabled.
+  }
+  applyTheme();
 }
 
 function applyTheme() {
@@ -17,7 +20,8 @@ function applyTheme() {
     image.srcset = image.dataset[root.dataset.theme];
   }
 }
-applyTheme();
+restoreTheme();
+window.addEventListener("pageshow", restoreTheme);
 document.addEventListener("DOMContentLoaded", () => {
   applyTheme();
   systemTheme.addEventListener("change", applyTheme);

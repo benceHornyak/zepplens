@@ -12,6 +12,7 @@
   "scripts": {
     "build": "bun tooling/build.ts",
     "build:site": "bun tooling/build-site.ts",
+    "check:site": "node --test tooling/check-site.mjs",
     "build:release": "bun tooling/release.ts",
     "build:release:native": "bun tooling/release.ts --native",
     "check:release:native": "bun tooling/smoke-native-release.ts",
@@ -29,6 +30,7 @@
     "@biomejs/biome": "^2.5.11",
     "@modelcontextprotocol/client": "^2.5.0",
     "@types/bun": "1.4.3",
+    "playwright-core": "1.66.0",
     "typescript": "^7.0.2",
     "zod": "^4.6.7"
   }

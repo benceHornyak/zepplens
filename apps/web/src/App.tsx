@@ -45,7 +45,6 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("zepplens-theme", theme);
   }, [theme]);
 
   useEffect(() => {
@@ -122,7 +121,11 @@ export function App() {
           <button
             className="icon-button"
             aria-label={`Use ${theme === "light" ? "dark" : "light"} theme`}
-            onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+            onClick={() => {
+              const next = theme === "light" ? "dark" : "light";
+              setTheme(next);
+              localStorage.setItem("zepplens-theme", next);
+            }}
             type="button"
           >
             {theme === "light" ? "◐" : "◑"}

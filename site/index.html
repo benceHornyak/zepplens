@@ -1,201 +1,159 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ZeppLens — A private archive for your Zepp data</title>
-    <meta
-      name="description"
-      content="Keep your Zepp health and workout history on your computer. Explore it offline, export it, or connect an MCP client."
-    />
-    <link rel="icon" href="mark.svg" />
-    <script src="appearance.js"></script>
-    <link rel="stylesheet" href="style.css" />
-    <script defer src="landscape.js"></script>
-    <script defer src="motion.js"></script>
-  </head>
-  <body id="top">
-    <header>
-      <a class="brand" href="#top"><img src="mark.svg" width="35" alt="" />ZeppLens</a>
-      <nav>
-        <a href="#features">Features</a><a href="#dashboard">Dashboard</a
-        ><a href="#setup">How it works</a><a href="#faq">FAQ</a>
-      </nav>
-      <div class="tools">
-        <button type="button" id="theme" aria-label="Dark mode" aria-pressed="false">
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
-            <g class="sun">
-              <circle cx="12" cy="12" r="4"/>
-              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
-            </g>
-          </svg>
-        </button>
-        <a class="button contrast" href="#setup">Get started <span aria-hidden="true">↗</span></a>
-      </div>
-    </header>
-    <main>
-      <section class="hero">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZeppLens — A private dashboard for your Amazfit data</title>
+  <meta name="description" content="Explore Amazfit workouts, sleep and heart rate on your computer. Try a sample archive, import workouts or sync your Zepp account.">
+  <link rel="icon" href="mark.svg">
+  <script src="appearance.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="replay.js"></script>
+  <script defer src="motion.js"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap">
+    <a class="brand" href="#top"><img src="mark.svg" width="36" height="32" alt="">ZeppLens</a>
+    <nav id="nav" aria-label="Main">
+      <a href="#dashboard">Dashboard</a>
+      <a href="#features">Features</a>
+      <a href="#setup">Setup</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="tools">
+      <button type="button" class="icon" id="theme" aria-label="Dark mode" aria-pressed="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+          <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+        </svg>
+      </button>
+      <a class="button github" href="https://github.com/benceHornyak/zepplens" aria-label="ZeppLens on GitHub">
+        <svg aria-hidden="true" class="solid" viewBox="0 0 24 24"><path d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.11.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.52-1.35-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.77 2.72 1.26 3.38.96.1-.75.4-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.2-3.12-.12-.29-.52-1.48.11-3.08 0 0 .98-.31 3.19 1.19a11 11 0 0 1 5.8 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.6.24 2.79.12 3.08.75.82 1.2 1.85 1.2 3.12 0 4.45-2.72 5.43-5.3 5.72.42.36.79 1.07.79 2.16v3.18c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
+        <span>GitHub</span><span aria-hidden="true">↗</span>
+      </a>
+      <button type="button" class="icon" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="cover wrap" aria-labelledby="headline">
+      <div class="hero">
         <div class="intro">
-          <div class="label">
-            <svg viewBox="0 0 32 20" aria-hidden="true"><path d="M0 10h8l4-8 6 16 4-8h10" /></svg
-            >Local-first health archive
-          </div>
-          <h1>Your Zepp data.<br /><em>Your rules.</em></h1>
-          <p>
-            Bring your workouts, sleep, and heart rate together in a private archive on your
-            computer. Explore years of history, even offline.
-          </p>
+          <div class="label"><svg viewBox="0 0 32 20" aria-hidden="true"><path d="M1 10h8l4-8 6 16 4-8h8"/></svg>Local-first health archive</div>
+          <h1 id="headline">Your health,<br><em>in motion.</em></h1>
+          <p>Explore years of Amazfit workouts, sleep and heart rate in a private dashboard on your computer.</p>
           <div class="actions">
-            <a class="button primary" href="#setup">Get started <span aria-hidden="true">→</span></a
-            ><a href="demo.html">Try the demo <span aria-hidden="true">↗</span></a>
+            <a class="button primary" href="demo.html">Try the demo <span aria-hidden="true">↗</span></a>
+            <a class="button outline" href="#setup">Get started <span aria-hidden="true">↓</span></a>
           </div>
         </div>
-        <figure>
-          <div class="art">
-            <canvas width="1700" height="1000" aria-hidden="true"></canvas>
-            <div class="pin" aria-live="polite">
-              <div>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path /></svg><strong></strong
-                ><small></small>
-              </div>
-            </div>
-          </div>
-          <figcaption>
-            <div class="label" id="signal"></div>
-            <button type="button" aria-label="Previous signal">←</button
-            ><button type="button" aria-label="Next signal">→</button>
-          </figcaption>
+        <figure class="art" aria-label="Sample run metrics">
+          <img class="runner" src="stride.webp" width="1536" height="1024" fetchpriority="high" alt="">
+          <svg class="guides" viewBox="0 0 900 600" aria-hidden="true">
+            <path d="M322 100H457L555 198M618 483H671L734 340"/>
+            <g><circle cx="555" cy="198" r="7"/><circle cx="734" cy="340" r="7"/></g>
+          </svg>
+          <div class="readout heart"><span><svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-4 4 6-2 12 5 18-2 28 4 21 12Z"/></svg>Heart rate</span><b id="bpm">148</b> bpm</div>
+          <div class="readout pace"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m0 8 4-4m2-3 2-2"/></svg>Pace</span><b id="pace">5:17</b> /km</div>
         </figure>
-      </section>
-      <section id="features">
-        <article>
-          <svg aria-hidden="true" viewBox="0 0 32 32">
-            <ellipse cx="16" cy="7" rx="11" ry="4" />
-            <path d="M5 7v17c0 6 22 6 22 0V7M5 15c0 6 22 6 22 0" />
-          </svg>
-          <h2>Stored locally</h2>
-          <p>Sync from Zepp to a SQLite file on your machine. No ZeppLens account required.</p>
-        </article>
-        <article>
-          <svg aria-hidden="true" viewBox="0 0 32 32">
-            <path d="M4 13a12 12 0 1 1 2 10M4 5v8h8M16 9v8l5 3" />
-          </svg>
-          <h2>Years of history</h2>
-          <p>
-            Choose a start date and pull older records in batches. Interrupted syncs can resume.
-          </p>
-        </article>
-        <article>
-          <svg aria-hidden="true" viewBox="0 0 32 32">
-            <rect x="3" y="5" width="26" height="22" rx="3" />
-            <path d="M3 11h26M9 22v-4m6 4v-7m6 7v-5" />
-          </svg>
-          <h2>Offline dashboard</h2>
-          <p>
-            Find your fastest 10K, explore a year of workouts and compare this week with your usual activity.
-          </p>
-        </article>
-        <article>
-          <svg aria-hidden="true" viewBox="0 0 32 32">
-            <path d="M16 3v17m-7-7 7 7 7-7M4 19v7q0 2 2 2h20q2 0 2-2v-7" />
-          </svg>
-          <h2>Open exports</h2>
-          <p>Take your data into a spreadsheet with CSV, or export JSON with workout summaries.</p>
-        </article>
-      </section>
-      <section id="dashboard" aria-label="Dashboard preview">
-        <div class="label">Dashboard preview · Sample data</div>
-        <picture>
-          <source
-            media="(max-width: 600px)"
-            srcset="dashboard-mobile.png"
-            data-light="dashboard-mobile-light.png" data-dark="dashboard-mobile.png"
-            width="585"
-            height="1680"
-          />
-          <img
-            loading="lazy"
-            src="dashboard.png"
-            data-light="dashboard-light.png" data-dark="dashboard.png"
-            width="2160"
-            height="1350"
-            alt="Weekly overview showing heart rate, steps, sleep duration and a day-by-day chart."
-          />
-        </picture>
-      </section>
-      <section class="split" id="setup">
-        <div>
-          <div class="label">Quick start</div>
-          <h2>From watch<br />to <em>desktop.</em></h2>
+      </div>
+      <section class="replay" aria-label="Interactive sample workout">
+        <button id="play" type="button" class="icon" aria-label="Play sample run">
+          <svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M6 3l15 9-15 9Z"/><path class="pause" d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
+        </button>
+        <div class="run-name"><strong>Morning run</strong><small>Sample · 10 km</small></div>
+        <div class="track">
+          <svg id="wave" viewBox="0 0 1100 64" aria-hidden="true" preserveAspectRatio="none"></svg>
+          <div class="cursor"></div>
+          <input type="range" id="timeline" min="0" max="3120" value="1850" aria-label="Sample run playback position">
         </div>
-        <div>
-          <h3>01　Install the command line app</h3>
-          <p>
-            Get the <a href="https://github.com/benceHornyak/zepplens#build-from-source">source on GitHub</a>. In the project folder, use <a href="https://bun.sh/">Bun 1.4.3</a> to build the standalone app. The example
-            below is for Apple Silicon Macs.
-          </p>
-          <pre><code>bun install --frozen-lockfile
+        <div class="time"><span id="elapsed">30:50</span> / 52:00</div>
+      </section>
+    </section>
+
+    <section class="showcase" id="dashboard">
+      <div class="wrap">
+        <div class="section-top" data-reveal>
+          <div><div class="label">The dashboard</div><h2>Look a little <em>closer.</em></h2></div>
+          <a class="text-link" id="explore" href="demo.html#/insights">Explore the demo <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="views" data-reveal>
+          <fieldset class="choices" aria-label="Dashboard previews">
+            <button type="button" aria-pressed="true" data-view="insights"><small aria-hidden="true">01</small>Year in motion</button>
+            <button type="button" aria-pressed="false" data-view="workouts"><small aria-hidden="true">02</small>Workouts</button>
+            <button type="button" aria-pressed="false" data-view="overview"><small aria-hidden="true">03</small>Weekly overview</button>
+          </fieldset>
+          <p id="caption" aria-live="polite">Pick a day on the heatmap to revisit a workout. Compare your last seven days with the previous four weeks.</p>
+        </div>
+        <a class="screen" href="demo.html#/insights" data-reveal>
+          <picture>
+            <source media="(max-width: 640px)" srcset="views/insights-mobile-light.webp" data-light="views/insights-mobile-light.webp" data-dark="views/insights-mobile.webp">
+            <img src="views/insights-light.webp" data-light="views/insights-light.webp" data-dark="views/insights.webp" width="1920" height="1290" loading="lazy" alt="Open the interactive annual workout calendar with sample data">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="wrap split" id="features">
+      <div data-reveal><div class="label">Features</div><h2>Keep the data.<br><em>Find the story.</em></h2></div>
+      <div class="rows">
+        <article data-reveal>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13a12 12 0 1 1 2 10M4 5v8h8M16 9v8l5 3"/></svg>
+          <div><h3>Go back years</h3><p>Choose a start date or fetch available Zepp history back to 2010. Resume an interrupted sync and see where your records have gaps.</p></div>
+        </article>
+        <article data-reveal>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v17m-7-7 7 7 7-7M4 19v7q0 2 2 2h20q2 0 2-2v-7"/></svg>
+          <div><h3>Bring your own workouts</h3><p>Import Zepp ZIP or CSV, Apple Health XML, TCX or timed GPX files without signing in. Combine them with synced workouts in this browser.</p></div>
+        </article>
+        <article data-reveal>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 7q0-3 3-3h18q3 0 3 3v13q0 3-3 3H14l-8 6v-6q-2 0-2-3Z M9 14h4l2-5 3 9 2-4h3"/></svg>
+          <div><h3>Ask about your progress</h3><p>Review a summary and ask a local Ollama model what changed. Or connect your preferred AI assistant through nine read-only MCP tools.</p></div>
+        </article>
+        <article data-reveal>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="4" width="22" height="24" rx="3"/><path d="m9 20 5-6 4 3 5-7M9 23h14"/></svg>
+          <div><h3>Share a highlight</h3><p>Turn one run or your whole year into a PNG. Preview it before saving. Routes, heart rate and account identifiers stay off the card.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="setup">
+      <div class="wrap split">
+        <div data-reveal><div class="label">Setup · Source preview</div><h2>Run it on<br><em>your machine.</em></h2>
+          <p>Start with the <a href="https://github.com/benceHornyak/zepplens#build-from-source">source on GitHub</a> and <a href="https://bun.sh/">Bun 1.4.3</a>. Run these commands in the project folder. The built app runs on its own.</p></div>
+        <div data-reveal>
+          <div class="platform">
+            <label for="platform">Build for</label>
+            <select id="platform"><option value="darwin-arm64">Mac · Apple Silicon</option><option value="linux-x64">Linux · x64</option><option value="windows-x64.exe">Windows · x64</option></select>
+          </div>
+          <div class="terminal">
+            <button type="button" id="copy" aria-live="polite">Copy</button>
+            <pre><code id="commands">bun install --frozen-lockfile
 bun run build:release:native
-cd dist/release</code></pre>
-          <h3>02　Connect your Zepp account</h3>
-          <p>
-            Setup checks for a saved session. The browser guide uses a private HAR file that you should delete after verification.
-            See the <a href="https://github.com/benceHornyak/zepplens#get-started">setup guide</a> for other sign-in options.
-            To explore an exported SPORT.csv without signing in, choose Preview workouts.
-          </p>
-          <pre><code>./zepplens-darwin-arm64 setup --open</code></pre>
-          <h3>03　Sync and open the dashboard</h3>
-          <p>Choose a history range, sync, then open the dashboard. Use Sync to refresh it later. To explore Zepp ZIP, TCX, GPX or Apple Health XML files without signing in, run the serve command below and choose Imports.</p>
-          <pre><code>./zepplens-darwin-arm64 sync
-./zepplens-darwin-arm64 serve --open</code></pre>
+cd dist/release
+./zepplens-darwin-arm64 setup --open</code></pre>
+          </div>
+          <p id="platform-note">Live Zepp sign-in has been tested on Apple Silicon Macs.</p>
+          <h3>Choose how to start</h3>
+          <p><strong>Connect Zepp.</strong> Follow the browser guide, choose your history range and sync. The first connection usually requires a HAR file. Keep it private and delete it after verification.</p>
+          <p><strong>Import files.</strong> To skip sign-in, replace <code>setup --open</code> with <code>serve --open</code> and choose Imports in the dashboard.</p>
         </div>
-      </section>
-      <section class="split" id="faq">
-        <div>
-          <div class="label">FAQ</div>
-          <h2>Good to <em>know.</em></h2>
-        </div>
-        <div>
-          <details>
-            <summary>What leaves my computer?</summary>
-            <p>
-              Login and sync contact Zepp. The dashboard runs locally by default. You control access
-              to exported files and any data you share with other apps.
-            </p>
-          </details>
-          <details>
-            <summary>Which systems are supported?</summary>
-            <p>
-              ZeppLens has been tested on Apple Silicon Macs. Linux x64 and Windows x64 builds are
-              experimental. Account and device coverage varies.
-            </p>
-          </details>
-          <details>
-            <summary>How do I import older workouts?</summary>
-            <p>
-              Use a date in YYYY-MM-DD format. ZeppLens can only recover records still available
-              from Zepp.
-            </p>
-            <pre><code>./zepplens-darwin-arm64 sync --backfill-from 2020-01-01 --streams workouts</code></pre>
-          </details>
-          <details>
-            <summary>Can I ask an AI about my archive?</summary>
-            <p>
-              Configure a trusted MCP client to run the executable with the
-              <code>mcp</code> argument. The tools are read-only. Depending on the client, results
-              may be shared with a remote AI provider.
-            </p>
-          </details>
-        </div>
-      </section>
-    </main>
-    <footer>
-      <a href="#top" class="brand"><img src="mark.svg" width="28" alt="" />ZeppLens</a>
-      <p>
-        Independent community software. Unaffiliated with Zepp Health. For personal tracking only.
-      </p>
-      <a href="#top">Back to top ↑</a>
-    </footer>
-  </body>
+      </div>
+    </section>
+    <section id="faq" class="wrap split">
+      <div data-reveal><div class="label">FAQ</div><h2>Good to <em>know.</em></h2></div>
+      <div data-reveal>
+        <details><summary>Can I try it without a watch?</summary><p>Yes. The <a href="demo.html">interactive demo</a> runs on synthetic data. You can explore records, try filters and make a share card without installing anything.</p></details>
+        <details><summary>Where does my data live?</summary><p>Zepp sync writes to a local SQLite database. Imported summaries stay in this browser profile at the same address and port. Clearing site data removes them. Keep your original exports because archive backups and MCP only cover synced records.</p></details>
+        <details><summary>What leaves my computer?</summary><p>Login and sync contact Zepp. You can browse offline afterward. ZeppLens has no telemetry. If you ask Ollama, it receives the displayed summary and your question locally. Other MCP clients may send results to their model provider.</p></details>
+        <details><summary>Which watches work?</summary><p>ZeppLens reads the data your watch sends to your Zepp account. Available metrics depend on your Amazfit device, region and account history. This unofficial integration can break if Zepp changes its service.</p></details>
+        <details><summary>Can I take my data elsewhere?</summary><p>Yes. Export metrics as CSV or JSON, and include workout summaries with JSON. The <a href="https://github.com/benceHornyak/zepplens/blob/main/docs/reference.md">command reference</a> covers exports, backups and restoration.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="#top" class="brand"><img src="mark.svg" width="29" height="26" alt="">ZeppLens</a>
+    <p>Independent software. Unaffiliated with Zepp Health.</p>
+    <a class="text-link" href="#top">Back to top ↑</a>
+  </footer>
+</body>
 </html>
