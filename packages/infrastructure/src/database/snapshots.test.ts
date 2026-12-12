@@ -181,7 +181,9 @@ async function createArchive(path: string, runIds: readonly string[]): Promise<v
   using database = new Database(path, { create: true, strict: true });
   applyMigrations(database);
   database.exec("PRAGMA journal_mode = WAL;");
-  for (const id of runIds) database.run(insertSyncRun, [id]);
+  database.transaction(() => {
+    for (const id of runIds) database.run(insertSyncRun, [id]);
+  })();
 }
 
 async function createDesiredSnapshot(directory: string, backups: string, accountId?: string) {
