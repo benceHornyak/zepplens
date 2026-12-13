@@ -64,6 +64,19 @@ export class SyncCancelledError extends Error {
   }
 }
 
+export interface SyncProgressDetail {
+  /** Earliest UTC calendar date covered by the committed batch, if it recorded coverage. */
+  reachedDate?: string;
+}
+
+function earliestCoverageDate(batch: SyncBatch): string | undefined {
+  let earliest: string | undefined;
+  for (const interval of batch.coverage) {
+    if (!earliest || interval.startAt < earliest) earliest = interval.startAt;
+  }
+  return earliest?.slice(0, 10);
+}
+
 interface SyncHealthDataOptions {
   createRunId?: () => string;
   now?: () => Date;
@@ -84,7 +97,7 @@ export class SyncHealthData {
 
   async execute(
     signal?: AbortSignal,
-    onProgress?: (committed: number) => void,
+    onProgress?: (committed: number, detail: SyncProgressDetail) => void,
   ): Promise<{ batchesCommitted: number; runId: string; status: "succeeded" }> {
     const runId = this.#createRunId();
     await this.repository.beginRun(runId, this.#now().toISOString());
@@ -97,7 +110,8 @@ export class SyncHealthData {
         await this.repository.commitBatch(runId, batch);
         if (!batch.skipCursorUpdate) {
           batchesCommitted += 1;
-          onProgress?.(batchesCommitted);
+          const reachedDate = earliestCoverageDate(batch);
+          onProgress?.(batchesCommitted, reachedDate ? { reachedDate } : {});
         }
       }
       assertNotAborted(signal);

@@ -69,6 +69,7 @@ import { openMcpArchive } from "./mcp-archive";
 import { serveArchive } from "./serve-command";
 import { readPipedApiToken } from "./serve-token-options";
 import { openStandardInput, waitForAbortOrInputEnd } from "./standard-input";
+import { createSyncProgressReporter } from "./sync-progress";
 import { createSyncSecretStore } from "./sync-secret-store";
 import { openSystemBrowser } from "./system-browser";
 
@@ -298,11 +299,21 @@ async function syncArchive(
           ]
         : []),
     ];
-    const result = await new SyncHealthData(
-      combineSyncSources(...sources),
-      new SqliteSyncRepository(database),
-    ).execute(signal, progress);
-    if (!progress) writeResult(result, syncOptions.json);
+    // Guided sync reports to the browser. A terminal sync gets its own progress line.
+    const terminal = progress
+      ? undefined
+      : createSyncProgressReporter(process.stderr, { json: syncOptions.json });
+    try {
+      const result = await new SyncHealthData(
+        combineSyncSources(...sources),
+        new SqliteSyncRepository(database),
+      ).execute(signal, progress ?? terminal?.update);
+      terminal?.done();
+      if (!progress) writeResult(result, syncOptions.json);
+    } catch (error) {
+      terminal?.done();
+      throw error;
+    }
   });
 }
 
