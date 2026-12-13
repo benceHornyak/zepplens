@@ -4,13 +4,21 @@ import {
   type SyncFailure,
   syncProgressSchema,
 } from "@zepplens/contracts";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { apiHeaders } from "../api";
 import { statusQueryOptions } from "../queries";
 import "./sync-control.css";
 
-const failureHelp: Record<SyncFailure, string> = {
-  auth: "No usable Zepp session. Check your login. For encrypted credentials, start the dashboard with zepplens serve --encrypted-store and pipe the passphrase to it.",
+const failureHelp: Record<SyncFailure, ReactNode> = {
+  auth: (
+    <>
+      No Zepp session found. Run <code>zepplens setup --open</code> to connect, then sync again.
+      <span className="sync-secondary">
+        Using encrypted credentials? Start the dashboard with{" "}
+        <code>zepplens serve --encrypted-store</code> and pipe the passphrase to it.
+      </span>
+    </>
+  ),
   encrypted:
     "Could not unlock encrypted credentials. Restart the dashboard with the correct passphrase.",
   locked: "Another process is writing to the archive. Wait for it to finish and retry.",

@@ -26,3 +26,20 @@ test("a running sync offers progress and cancellation instead of another import"
   expect(html).toContain("Stop sync");
   expect(html).not.toContain("Choose a start date");
 });
+
+test("a sync without a Zepp session leads with guided setup and keeps the encrypted hint second", () => {
+  const client = new QueryClient();
+  client.setQueryData(["status"], { network: { exposure: "loopback" } });
+  client.setQueryData(["dashboard-sync"], { phase: "failed", reason: "auth", batches: 0, id: 1 });
+  const html = renderToStaticMarkup(
+    <QueryClientProvider client={client}>
+      <SyncControl />
+    </QueryClientProvider>,
+  );
+  const alert = html.slice(html.indexOf('<p role="alert">'));
+  expect(alert).toStartWith(
+    '<p role="alert">No Zepp session found. Run <code>zepplens setup --open</code> to connect, then sync again.',
+  );
+  expect(alert.indexOf("zepplens setup --open")).toBeLessThan(alert.indexOf("--encrypted-store"));
+  expect(alert).toContain('<span class="sync-secondary">');
+});

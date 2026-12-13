@@ -55,16 +55,13 @@
           <figcaption></figcaption>
         </figure>
         <div id="provider" class="window" hidden>
-          <strong>US2 email account · Experimental</strong>
-          <code>zepplens login --email</code>
-          <p class="hint">An unofficial client sends your email and password to Zepp’s US service. Both entries are hidden. If unsure of your region, use the browser guide.</p>
-          <strong>Or pipe a saved app credential from your secret manager</strong>
+          <strong>Pipe a saved app credential from your secret manager</strong>
           <code>zepplens login --credential-stdin</code>
           <p class="hint">Supply one JSON line with accountId, accessToken and regionOrigin. Keep secret values out of the command itself.</p>
         </div>
         <section id="history" class="window" hidden>
           <div class="row"><strong>Workout history</strong><small>Local only</small></div>
-          <input type="file" id="sport-file" accept=".csv,text/csv" hidden />
+          <input type="file" id="sport-file" accept=".csv,text/csv" aria-label="SPORT.csv workout file" hidden />
           <div id="records" aria-live="polite"></div>
           <button type="button" id="pick-sport">Choose SPORT.csv</button>
         </section>
@@ -109,13 +106,19 @@
             </g>
           </svg>
           <ol>
+            <li><b>Sign in on Zepp’s site first</b><span>Use your own account in the Zepp tab and wait for the page to finish loading. Signing in before you record keeps your password out of the file.</span></li>
             <li><b>Open the Network panel</b><span id="help"></span></li>
-            <li><b>Sign in on Zepp’s site</b><span>Use your own account. Wait for the page to finish loading.</span></li>
+            <li><b>Reload the Zepp page</b><span id="reload-help"></span></li>
             <li><b>Export a Zepp HAR file</b><span id="export-help"></span></li>
           </ol>
+          <p class="hint" id="har-privacy">A HAR recorded while you sign in can contain your email and password as well as your session token. ZeppLens reads only the session token and never stores the HAR. Delete the file after setup.</p>
           <details>
             <summary>What’s a HAR?</summary>
-            <p class="hint">A HAR is a record of browser activity. It may contain private account data. Keep it on this device, never send it to support and delete it after setup.</p>
+            <p class="hint">A HAR is a record of the requests a browser tab made. It may contain private account data. Keep it on this device, never send it to anyone, including support, and delete it after setup.</p>
+          </details>
+          <details>
+            <summary>When do I need a new one?</summary>
+            <p class="hint">Zepp sessions eventually expire. When sync reports that Zepp rejected the session, run <code>zepplens setup --open</code> again and follow this guide to record a fresh HAR.</p>
           </details>
         </div>
         <div id="drop" hidden>
@@ -124,7 +127,7 @@
           </svg>
           <strong id="name">Drop your HAR here</strong>
           <p id="size" role="status">One .har file · 32 MiB maximum</p>
-          <input id="file" type="file" accept=".har,.json,application/json" hidden />
+          <input id="file" type="file" accept=".har,.json,application/json" aria-label="HAR file from Zepp" hidden />
           <button type="button" id="choose">Choose file</button>
           <button type="button" class="primary" id="verify" hidden>Verify connection →</button>
         </div>

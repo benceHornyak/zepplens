@@ -25,7 +25,16 @@ describe("startLoginHandoffServer", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(response.headers.get("content-security-policy")).toContain("default-src 'none'");
-    expect(await response.text()).toContain("Export a Zepp HAR file");
+    const html = await response.text();
+    expect(html).toContain("Export a Zepp HAR file");
+    expect(html).toContain("can contain your email and password as well as your session token");
+    expect(html).toContain("never stores the HAR");
+    expect(html).toContain("Zepp sessions eventually expire");
+    expect(html).toContain("Preserve log");
+    expect(html).not.toContain("--email");
+    for (const input of html.match(/<input[^>]*type="file"[^>]*>/g) ?? []) {
+      expect(input).toContain("aria-label=");
+    }
   });
 
   test("accepts one same-origin HAR upload and rejects replay", async () => {

@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an improvement or a new capability
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [reference](https://github.com/benceHornyak/zepplens/blob/main/docs/reference.md) for existing features and known limitations first.
+        Never attach HAR files, setup URLs, secrets, account details, logs, health records or screenshots of personal data.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe what you are trying to do and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like ZeppLens to do?
+      description: Describe the behavior you have in mind. Use fictional data in any examples.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you have considered

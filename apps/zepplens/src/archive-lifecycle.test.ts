@@ -102,6 +102,41 @@ describe.skipIf(process.platform === "win32")("zepplens mcp archive lifecycle", 
     expect(restored.exitCode).toBe(0);
   });
 
+  test("mcp starts before the first sync and answers tools with the setup hint", async () => {
+    const home = await mkdtemp(join(tmpdir(), "zepplens-lifecycle-"));
+    const env = { ...process.env, HOME: home, XDG_DATA_HOME: join(home, ".local", "share") };
+    const { mcp, writer } = await startMcpOnFifo(env);
+    try {
+      writeSync(
+        writer,
+        `${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`,
+      );
+      writeSync(
+        writer,
+        `${JSON.stringify({
+          id: 2,
+          jsonrpc: "2.0",
+          method: "tools/call",
+          params: { arguments: {}, name: "health_status" },
+        })}\n`,
+      );
+      const stdout = mcp.stdout.getReader();
+      let output = "";
+      while (!output.includes('"id":2')) {
+        const { done, value } = await stdout.read();
+        if (done) break;
+        output += new TextDecoder().decode(value);
+      }
+      stdout.releaseLock();
+      expect(output).toContain('"isError":true');
+      expect(output).toContain("zepplens setup --open");
+    } finally {
+      closeSync(writer);
+    }
+    expect(await exitWithin(mcp, 3_000)).toBe(0);
+    expect(await new Response(mcp.stderr).text()).toBe("");
+  });
+
   for (const signal of ["SIGTERM", "SIGINT"] as const) {
     test(`mcp exits cleanly on ${signal} while its FIFO writer is still open`, async () => {
       const { env, snapshot } = await isolatedHome();

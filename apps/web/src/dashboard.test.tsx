@@ -146,6 +146,33 @@ describe("SparkChart aspect ratio and Y-axis ticks", () => {
   });
 });
 
+describe("first-run guidance", () => {
+  const counts = { coverage: 0, metrics: 0, rawRecords: 0 };
+
+  test("the overview of a never-synced archive points to setup and the public demo", () => {
+    const client = new QueryClient();
+    client.setQueryData(["status"], { counts, lastSync: null });
+    const html = renderAt("/", client);
+    expect(html).toContain("Connect your Zepp account");
+    expect(html).toContain("<code>zepplens setup --open</code>");
+    expect(html).toContain('href="https://bencehornyak.github.io/zepplens/demo.html"');
+    expect(html).toContain('rel="noreferrer"');
+  });
+
+  test("the overview of a synced archive shows no setup prompt", () => {
+    const client = new QueryClient();
+    client.setQueryData(["status"], {
+      counts,
+      lastSync: {
+        completedAt: "2026-09-01T10:01:00.000Z",
+        startedAt: "2026-09-01T10:00:00.000Z",
+        status: "succeeded",
+      },
+    });
+    expect(renderAt("/", client)).not.toContain("Connect your Zepp account");
+  });
+});
+
 describe("navigation icons and CSS accessibility fixes", () => {
   test("renders 7 distinct aria-hidden SVG icons in the sidebar nav", () => {
     const html = renderAt("/");

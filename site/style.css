@@ -560,6 +560,9 @@ h2 em {
   grid-template-columns: 44% 1fr;
   gap: 7%;
 }
+.split > * {
+  min-width: 0;
+}
 .split > div:first-child {
   align-self: start;
   position: sticky;
@@ -648,10 +651,12 @@ select {
   border-color: var(--orange);
 }
 pre {
-  padding: 28px 22px;
+  padding: 28px 96px 28px 22px;
   background: #111210;
   border-radius: 16px;
   overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   line-height: 1.95;
 }
 code {

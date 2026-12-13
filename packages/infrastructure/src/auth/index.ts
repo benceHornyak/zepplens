@@ -1,6 +1,5 @@
 export * from "./bun-secret-store";
 export * from "./credential-input";
-export * from "./email-sign-in";
 export * from "./encrypted-file-secret-store";
 export * from "./file-authentication-write-lock";
 export * from "./har-credentials";

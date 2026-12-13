@@ -5,10 +5,15 @@ import type {
   SyncCursor,
   SyncDataSource,
 } from "@zepplens/application";
-import { type DailyMetricKey, dailyMetricKeys, zepplensVersion } from "@zepplens/contracts";
+import { type DailyMetricKey, dailyMetricKeys } from "@zepplens/contracts";
 import { missing, type ObservedValue, observed } from "@zepplens/domain";
 import { validateRegionOrigin } from "../auth";
 import { awaitWithAbort } from "../network/await-with-abort";
+import type { ZeppRequestPacer } from "./zepp-request-pacer";
+import { ZeppSyncError } from "./zepp-sync-error";
+import { defaultZeppPacer, sendZeppRequest, zeppRequestHeaders } from "./zepp-transport";
+
+export { ZeppSyncError };
 
 const endpoint = "/v1/data/band_data.json";
 const maxResponseBytes = 16 * 1_024 * 1_024;
@@ -24,17 +29,9 @@ interface ZeppBandDataSourceOptions {
   backfillFrom?: string | undefined;
   fetch?: (request: Request) => Promise<Response>;
   now?: () => Date;
+  /** Spaces requests; defaults to the shared pacer, or none when `fetch` is injected. */
+  pacer?: ZeppRequestPacer;
   timeZone?: string;
-}
-
-export class ZeppSyncError extends Error {
-  constructor(
-    message: string,
-    readonly status?: number,
-  ) {
-    super(message);
-    this.name = "ZeppSyncError";
-  }
 }
 
 export class ZeppBandDataSource implements SyncDataSource {
@@ -43,6 +40,7 @@ export class ZeppBandDataSource implements SyncDataSource {
   readonly #fetch: (request: Request) => Promise<Response>;
   readonly #now: () => Date;
   readonly #origin: string;
+  readonly #pacer: ZeppRequestPacer;
   readonly #timeZone: string;
   readonly #token: string;
 
@@ -56,6 +54,7 @@ export class ZeppBandDataSource implements SyncDataSource {
     this.#origin = validateRegionOrigin(credentials.regionOrigin);
     this.#token = credentials.token;
     this.#fetch = options.fetch ?? fetch;
+    this.#pacer = defaultZeppPacer(options.fetch, options.pacer);
     this.#now = options.now ?? (() => new Date());
     this.#timeZone = options.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
     validateTimeZone(this.#timeZone);
@@ -202,23 +201,14 @@ export class ZeppBandDataSource implements SyncDataSource {
       to_date: toDate,
       userid: this.#accountId,
     }).toString();
-    const timeout = AbortSignal.timeout(35_000);
-    const signal = parentSignal ? AbortSignal.any([parentSignal, timeout]) : timeout;
-    const response = await awaitWithAbort(
-      this.#fetch(
-        new Request(url.toString(), {
-          headers: {
-            accept: "application/json",
-            appname: "com.huami.midong",
-            appplatform: "ios_phone",
-            apptoken: this.#token,
-            "user-agent": `zepplens/${zepplensVersion}`,
-          },
-          redirect: "manual",
-          signal,
-        }),
-      ),
-      signal,
+    const { response, signal } = await sendZeppRequest(
+      url.toString(),
+      zeppRequestHeaders(this.#token),
+      {
+        fetch: this.#fetch,
+        pacer: this.#pacer,
+        signal: parentSignal,
+      },
     );
     if (response.status >= 300 && response.status < 400) {
       throw new ZeppSyncError("Zepp sync redirect was rejected");
@@ -226,8 +216,6 @@ export class ZeppBandDataSource implements SyncDataSource {
     if (response.status === 401 || response.status === 403) {
       throw new ZeppSyncError("Stored Zepp authentication was rejected", response.status);
     }
-    if (response.status === 429)
-      throw new ZeppSyncError("Zepp sync was rate limited", response.status);
     if (response.status >= 500) {
       throw new ZeppSyncError(`Zepp sync service is unavailable (HTTP ${response.status})`);
     }
@@ -237,7 +225,7 @@ export class ZeppBandDataSource implements SyncDataSource {
     const declaredLength = Number(response.headers.get("content-length") ?? 0);
     if (declaredLength > maxResponseBytes)
       throw new ZeppSyncError("Zepp sync response is too large");
-    const text = await response.text();
+    const text = await awaitWithAbort(response.text(), signal);
     if (new TextEncoder().encode(text).byteLength > maxResponseBytes) {
       throw new ZeppSyncError("Zepp sync response is too large");
     }

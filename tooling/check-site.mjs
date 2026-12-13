@@ -32,7 +32,9 @@ test("Back restores the selected platform, note and copied command together", as
   for (const os of ["windows-x64.exe", "linux-x64"]) {
     await page.selectOption("#platform", os);
     const expected = await page.innerText("#commands");
-    assert.ok(expected.endsWith(`zepplens-${os} setup --open`));
+    assert.ok(expected.endsWith("setup --open"));
+    if (os.startsWith("windows")) assert.match(expected, /zepplens-windows-x64\.exe/);
+    else assert.match(expected, /^brew install bencehornyak\/tap\/zepplens/);
     await visitDemoAndReturn(page);
     assert.equal(await page.inputValue("#platform"), os);
     await page.waitForFunction(

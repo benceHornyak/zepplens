@@ -5,7 +5,6 @@ import type {
   SyncDataSource,
 } from "@zepplens/application";
 import type { Workout } from "@zepplens/contracts";
-import { ZeppSyncError } from "./zepp-band-data-source";
 import {
   number,
   record,
@@ -13,6 +12,7 @@ import {
   type ZeppCredentials,
   ZeppJsonClient,
 } from "./zepp-json-client";
+import { ZeppSyncError } from "./zepp-sync-error";
 
 const day = 86400000;
 type Field = {
@@ -99,7 +99,7 @@ export class ZeppExtendedSource implements SyncDataSource {
     private readonly credentials: ZeppCredentials,
     options: ExtendedSourceOptions = {},
   ) {
-    this.#client = new ZeppJsonClient(credentials, options.fetch);
+    this.#client = new ZeppJsonClient(credentials, options.fetch, options.pacer);
     this.#now = options.now ?? (() => new Date());
     this.#includeMetrics = options.includeMetrics ?? true;
     this.#includeWorkouts = options.includeWorkouts ?? true;

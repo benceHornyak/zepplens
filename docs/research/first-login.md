@@ -6,7 +6,7 @@ Tested on macOS ARM64 on 2026-12-11. The goal was to get a new user from an empt
 | --- | --- | --- |
 | Browser redirect to localhost | A synthetic issuer on a separate port redirected a browser to a temporary loopback receiver. The receiver matched the pending state and accepted the test response. | A real issuer needs to authorize the application. |
 | Zepp login page with a localhost destination | The public authorization page displayed the account login form for an unregistered test client. No credentials were submitted. | The form alone proves neither app registration nor acceptance of the redirect. |
-| Experimental email sign-in (December 12) | The [unofficial client](https://www.npmjs.com/package/@dofek/zepp-client) is pinned to US2. Offline tests cover rate limiting and a simulated clean profile. | No live US2 verification. No support for EU, social sign-in or MFA. |
+| Email sign-in (removed December 13) | An unofficial client pinned to US2 passed offline tests. It was removed before public release because it imitated the official Zepp app and handled passwords. | Not offered. HAR sign-in and existing app credentials remain. |
 | Existing app credential | A clean profile reached guided sync after a simulated Zepp verification, then reopened the saved connection. A real existing macOS connection passed the browser check. | A compatible user-managed credential is needed up front. |
 | Zepp personal data export | The local guide displayed synthetic workout rows, found the latest qualifying run and issued zero network requests while processing the file. | This is an offline preview. Export formats can vary and a real user export has yet to be verified. |
 

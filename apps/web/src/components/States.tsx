@@ -29,6 +29,31 @@ export function HonestEmpty({ title, body }: { title: string; body: string }) {
   );
 }
 
+export const demoUrl = "https://bencehornyak.github.io/zepplens/demo.html";
+
+/** The next step for an archive that has never been synced: connect Zepp from the terminal. */
+export function ConnectZepp() {
+  return (
+    <section aria-labelledby="connect-zepp-heading" className="empty-state connect-zepp">
+      <span aria-hidden="true">○</span>
+      <div>
+        <h2 id="connect-zepp-heading">Connect your Zepp account</h2>
+        <p>
+          Nothing has been synced yet. In a terminal, run <code>zepplens setup --open</code> to
+          connect your account and import your history.
+        </p>
+        <p>
+          Just looking around? Explore the{" "}
+          <a href={demoUrl} rel="noreferrer" target="_blank">
+            demo dashboard
+          </a>{" "}
+          with sample data.
+        </p>
+      </div>
+    </section>
+  );
+}
+
 export function LoadingState() {
   return (
     <div className="loading-state" aria-live="polite" role="status">

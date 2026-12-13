@@ -51,18 +51,21 @@ import {
   CliError,
   causeChain,
   type DataCommand,
+  describeCommandFailure,
   exportToNewFile,
   type LoginCommand,
+  noArchiveMessage,
+  notConnectedMessage,
   parseExportOptions,
   parseServeOptions,
   parseSyncOptions,
   runCli,
 } from "./cli";
 import { collectDiagnostics } from "./diagnostics";
-import { promptEmailSignIn } from "./email-sign-in";
 import { parseEncryptedStoreOption, readPipedPassphrase } from "./encrypted-store-options";
 import { readHarFile } from "./har-file";
 import { readPipedCredential, runLoginCommand } from "./login-command";
+import { openMcpArchive } from "./mcp-archive";
 import { serveArchive } from "./serve-command";
 import { readPipedApiToken } from "./serve-token-options";
 import { openStandardInput, waitForAbortOrInputEnd } from "./standard-input";
@@ -132,7 +135,6 @@ async function login(
           }),
         extractCredential: extractZeppCredentialFromHar,
         openBrowser: openSystemBrowser,
-        emailSignIn: promptEmailSignIn,
         readCredential: () => readPipedCredential(Bun.stdin.stream(), !!process.stdin.isTTY),
         readHar: readHarFile,
         startHandoff: (onHar, verified, checkStored) =>
@@ -255,9 +257,9 @@ async function syncArchive(
     }));
   await new FileDatabaseWriteLock(paths.databaseLock).runExclusive(async () => {
     const metadata = await new JsonAuthMetadataStore(paths.authMetadata).load();
-    if (!metadata) throw new MissingConnection("ZeppLens is not authenticated");
+    if (!metadata) throw new MissingConnection(notConnectedMessage);
     const token = await secrets.load();
-    if (!token) throw new MissingConnection("ZeppLens is not authenticated");
+    if (!token) throw new MissingConnection(notConnectedMessage);
     if (expectedAccount && metadata.accountId !== expectedAccount)
       throw new ArchiveAccountMismatchError();
     const opened = await openWritableDatabase(paths.database, paths.backupDirectory, {
@@ -316,7 +318,7 @@ async function executeDataCommand(
       requireOptionalJson(args, "status");
       using reader = await registerArchiveReader(paths);
       if (!reader || !(await Bun.file(paths.database).exists()))
-        throw new CliError("No local database exists");
+        throw new CliError(noArchiveMessage);
       using database = openQueryDatabase(paths.database);
       writeResult(new SqliteHealthQuery(database).status(), args.includes("--json"));
       return;
@@ -412,14 +414,11 @@ async function executeDataCommand(
     }
     if (command === "mcp") {
       requireNoArguments(args, "mcp");
-      using registration = await registerArchiveReader(paths);
-      if (!registration || !(await Bun.file(paths.database).exists())) {
-        throw new CliError("No local database exists");
-      }
-      using database = openQueryDatabase(paths.database);
+      // Starts before the first sync too: tools answer with a setup hint until the archive exists.
+      using archive = await openMcpArchive(paths);
       using input = openStandardInput();
       const handle = startZeppLensMcpStdio(
-        new SqliteHealthQuery(database),
+        () => archive.query(),
         () => {
           console.error("MCP transport failed");
         },
@@ -436,7 +435,7 @@ async function executeDataCommand(
       const options = parseExportOptions(args, paths.exportDirectory);
       using reader = await registerArchiveReader(paths);
       if (!reader || !(await Bun.file(paths.database).exists()))
-        throw new CliError("No local database exists");
+        throw new CliError(noArchiveMessage);
       using database = openQueryDatabase(paths.database);
       const result = await exportToNewFile(new SqliteHealthQuery(database), options);
       writeResult(
@@ -461,7 +460,7 @@ async function executeDataCommand(
       error instanceof SyncCancelledError ||
       error instanceof ZeppSyncError
     ) {
-      throw new CliError(error.message);
+      throw new CliError(describeCommandFailure(error) ?? error.message);
     }
     throw error;
   }

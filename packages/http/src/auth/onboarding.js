@@ -109,8 +109,8 @@ function start() {
     "First connection",
     "Connect your",
     "Zepp account.",
-    "We’ll guide you through saving a HAR file from Zepp in your desktop browser. It’s a record of your sign-in that lets ZeppLens check your connection.",
-    "Keep the file private. You can delete it once connected and sync again with your saved session.",
+    "We’ll guide you through saving a HAR file from Zepp in your desktop browser. It’s a recording of the signed-in Zepp page that contains your session token, which lets ZeppLens check your connection.",
+    "Keep the file private. ZeppLens reads only the session token and never stores the file. Delete it once connected and sync again with your saved session.",
     "figure",
     [
       ["Show me how →", guide],
@@ -209,7 +209,7 @@ function provider() {
     "Without a HAR",
     "Sign in by",
     "terminal.",
-    "Choose one option in a second terminal. Come back here once ZeppLens verifies your session.",
+    "Run this in a second terminal. Come back here once ZeppLens verifies your session.",
     "Never paste a password or credential into this page.",
     "#provider",
     [
@@ -254,25 +254,28 @@ browser.onchange = () => {
   const tools = mac ? "⌥ Option + ⌘ Command + I" : "Ctrl + Shift + I";
   const instructions = {
     Chrome: [
-      `Press ${tools}, then choose Network.`,
+      `In the Zepp tab, press ${tools}, choose Network, then tick Preserve log.`,
       "Use the Export HAR download button in Network. Return here with the saved .har file.",
     ],
     Firefox: [
-      `Press ${mac ? "⌥ Option + ⌘ Command + E" : "Ctrl + Shift + E"} to open Network.`,
+      `In the Zepp tab, press ${mac ? "⌥ Option + ⌘ Command + E" : "Ctrl + Shift + E"} to open Network. In its settings menu (gear icon), turn on Persist Logs.`,
       "In Network, use the settings menu and choose Save All As HAR.",
     ],
     Safari: [
-      "Choose Develop → Show Web Inspector → Network. If Develop is hidden, enable developer features in Safari settings under Advanced.",
+      "In the Zepp tab, choose Develop → Show Web Inspector → Network, then turn on Preserve Log. If Develop is hidden, enable developer features in Safari settings under Advanced.",
       "Choose Export in Network and save the .har file.",
     ],
     Other: [
-      "Open Developer Tools and choose Network.",
+      "In the Zepp tab, open Developer Tools, choose Network and turn on its preserve or persist log option.",
       "Look for Export HAR in Network. If unavailable, try Chrome or Edge on a computer.",
     ],
   };
   const [help, save] =
     instructions[["Brave", "Edge"].includes(browser.value) ? "Chrome" : browser.value];
   $("#help").textContent = help;
+  $("#reload-help").textContent =
+    `If you’re already signed in, reload the page (${mac ? "⌘ Command + R" : "Ctrl + R"}) with the Network tab open and wait for it to finish loading. ` +
+    "If ZeppLens then finds no session in the file, sign out, sign in again with Network open and export. That file contains your password, so delete it right after setup.";
   $("#export-help").textContent = save;
 };
 browser.onchange();
@@ -381,8 +384,9 @@ const errors = {
   conflicting_credentials:
     "Multiple accounts or sessions were found. Choose a file from one session.",
   credential_not_found:
-    "This file has no usable Zepp session. Some browsers omit sign-in data. Check you chose the right file. If the problem persists, try a different supported browser.",
-  rejected: "Zepp rejected this session. Sign in again and use a new file.",
+    "This file has no usable Zepp session. Check you exported it from the Zepp tab while signed in. If you’re already signed in, reload the Zepp page with the Network tab open, then export again. If the problem persists, try a different supported browser.",
+  rejected:
+    "Zepp rejected this session. It may have expired. Sign in to Zepp again and record a new file.",
   offline: "Zepp is unreachable. Check your connection and try again.",
   unknown:
     "Could not verify or store this connection. Check your system credential store and try again.",
@@ -573,7 +577,7 @@ async function sync(resume = false) {
         `${result.batches} batches saved during this attempt. Your completed batches are safe.`,
         result.phase === "cancelled"
           ? "Resume this import now or come back later."
-          : "Check your connection. If Zepp rejected the session, run zepplens login again.",
+          : "Check your connection. Zepp sessions eventually expire. If Zepp rejected the session, run zepplens setup --open again with a fresh HAR.",
         "figure",
         [
           ["Retry sync", () => sync()],

@@ -30,7 +30,7 @@ const metadata: AuthMetadata = {
 };
 
 describe("runLoginCommand", () => {
-  test.each(["--email", "--credential-stdin"])(
+  test.each(["--credential-stdin"])(
     "clean profile verifies %s and reloads after a rejected replacement",
     async (mode) => {
       const root = await mkdtemp(join(tmpdir(), "zepplens-credential-test-"));
@@ -66,10 +66,6 @@ describe("runLoginCommand", () => {
             args,
             {
               ...fakes([], []),
-              emailSignIn: async () => {
-                if (!input || mode !== "--email") throw new Error("Unexpected prompt");
-                return input;
-              },
               readCredential: () =>
                 readPipedCredential(new Blob([`${JSON.stringify(input)}\n`]).stream(), false),
               complete: (value, signal) => complete.execute(value, signal),
@@ -363,7 +359,7 @@ describe("runLoginCommand", () => {
   test("rejects ambiguous arguments without reading files or starting a server", async () => {
     const calls: string[] = [];
     await expect(runLoginCommand(["--har"], fakes(calls, []))).rejects.toThrow(
-      "Usage: zepplens login [--email | --credential-stdin | --har <path> | --check]",
+      "Usage: zepplens login [--credential-stdin | --har <path> | --check]",
     );
     expect(calls).toEqual([]);
   });
@@ -419,10 +415,6 @@ function withinMs<T>(promise: Promise<T>, ms: number): Promise<T> {
 
 function fakes(calls: string[], output: string[]): RunLoginDependencies {
   return {
-    emailSignIn: async () => {
-      calls.push("email");
-      return candidate;
-    },
     complete: async (value) => {
       calls.push("complete");
       expect(value).toEqual(candidate);

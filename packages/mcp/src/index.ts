@@ -4,17 +4,25 @@ import {
   StdioServerTransport,
   serveStdio,
 } from "@modelcontextprotocol/server/stdio";
-import type { HealthCoverageReadModel, HealthReadModel } from "@zepplens/application";
-import { createZeppLensMcpServer } from "./server";
+import {
+  createZeppLensMcpServer,
+  type ZeppLensArchive,
+  type ZeppLensArchiveResolver,
+} from "./server";
 
-export { createZeppLensMcpServer } from "./server";
+export {
+  createZeppLensMcpServer,
+  noArchiveMessage,
+  type ZeppLensArchive,
+  type ZeppLensArchiveResolver,
+} from "./server";
 
 export function startZeppLensMcpStdio(
-  query: HealthReadModel & HealthCoverageReadModel,
+  archive: ZeppLensArchive | ZeppLensArchiveResolver,
   onError: () => void,
   input: Readable = process.stdin,
 ): StdioServerHandle {
-  return serveStdio(() => createZeppLensMcpServer(query), {
+  return serveStdio(() => createZeppLensMcpServer(archive), {
     onerror: onError,
     transport: new StdioServerTransport(input, process.stdout),
   });

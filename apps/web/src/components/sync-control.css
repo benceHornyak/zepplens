@@ -98,6 +98,15 @@
 .sync-dialog [role="alert"] {
   color: var(--danger);
 }
+.sync-dialog code {
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.sync-dialog .sync-secondary {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+}
 .sync-dialog label {
   font-size: 14px;
   font-weight: 650;

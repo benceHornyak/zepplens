@@ -9,7 +9,7 @@ import {
 } from "@zepplens/contracts";
 import { useState } from "react";
 import { latestObserved, MiniBars, observedDisplay } from "../components/Charts";
-import { ErrorState, LoadingState } from "../components/States";
+import { ConnectZepp, ErrorState, LoadingState } from "../components/States";
 import { useArchiveNow } from "../lib/archive-clock";
 import { type DayRange, dayMs, recentRange } from "../lib/time";
 import { coverageQueryOptions, metricQueryOptions } from "../queries";
@@ -33,6 +33,7 @@ export function Overview({ status }: { status: UseQueryResult<HealthStatusContra
 
   if (status.isLoading) return <LoadingState />;
   if (status.isError) return <ErrorState onRetry={() => void status.refetch()} />;
+  const neverSynced = !status.data?.lastSync;
 
   return (
     <div className="page-stack">
@@ -42,6 +43,7 @@ export function Overview({ status }: { status: UseQueryResult<HealthStatusContra
           {formatDate(firstDay)} – {formatDate(date)}, {date.getFullYear()}
         </span>
       </div>
+      {neverSynced && <ConnectZepp />}
       <section className="metric-grid" aria-label="Recent health metrics">
         <MetricHero
           observations={heart.data?.observations}
