@@ -77,8 +77,8 @@ jobs:
       - name: Verify release checksums
         working-directory: dist/release
         run: sha256sum -c SHA256SUMS
-      - name: Create GitHub Release
+      - name: Prepare draft for release review
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" dist/release/* --title "ZeppLens ${GITHUB_REF_NAME}" --generate-notes
+        run: gh release create "${GITHUB_REF_NAME}" dist/release/* --draft --verify-tag --title "ZeppLens ${GITHUB_REF_NAME}" --generate-notes

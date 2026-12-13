@@ -1,6 +1,6 @@
 # Third-party notices
 
-This file holds the hand-maintained notices. The build appends the license files of every npm package bundled into the `zepplens` executable and its embedded dashboard, the license texts of the code those packages vendor, and Bun's licensing statement for the embedded Bun runtime. That statement names the licenses of Bun and of the libraries and polyfills it embeds and links to their upstream texts, but does not reproduce them; collecting those texts is an open follow-up. The `THIRD_PARTY_NOTICES.md` shipped with release artifacts is the generated version.
+This file holds the hand-maintained notices. The build appends the license files of every npm package bundled into the `zepplens` executable and its embedded dashboard, the license texts of the code those packages vendor, and Bun's licensing statement for the embedded Bun runtime. Standalone builds append upstream license texts from the versioned collection in `tooling/runtime-licenses`. See `RUNTIME.md` in the release for scope and rebuilding instructions. The `THIRD_PARTY_NOTICES.md` shipped with release artifacts is the generated version.
 
 ## ZeppBridge
 

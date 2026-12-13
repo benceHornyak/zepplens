@@ -41,11 +41,11 @@ The release build produces these files.
 - `zepplens-darwin-arm64`
 - `zepplens-linux-x64`
 - `zepplens-windows-x64.exe`
-- `zepplens-darwin-arm64.tar.gz` and `zepplens-linux-x64.tar.gz` for Homebrew, each with the executable, license and notices
-- `THIRD_PARTY_NOTICES.md` (the license files of the bundled npm packages and of the code they vendor, plus Bun's licensing statement for the embedded runtime; see [Limitations](#limitations-and-import-policy) for what that statement does not include)
+- `zepplens-darwin-arm64.tar.gz` and `zepplens-linux-x64.tar.gz` for Homebrew, each with the executable, application bundle, license, runtime guide and notices
+- `LICENSE`, `THIRD_PARTY_NOTICES.md`, `RUNTIME.md` and `zepplens.js` for [use with a separate runtime](runtime.md)
 - `SHA256SUMS` (hashes of every file above)
 
-The `Release artifacts` workflow ([.github/workflows/release.yml](../.github/workflows/release.yml)) runs on `v*` tags or manual dispatch, builds all three binaries on macOS, smokes the macOS binary in the build job and the uploaded Linux and Windows binaries on their native runners, and publishes a GitHub Release on `v*` tags only after both `build` and `smoke` succeed. For manual dispatches (or before a tag release), download the `zepplens-standalone-binaries` artifact from a workflow run whose jobs all passed. Contributors can build the same folder locally with `bun run build:release`, which writes it to `dist/release`. The artifact zip does not keep the executable bit, so the `chmod` below is required.
+The `Release artifacts` workflow ([.github/workflows/release.yml](../.github/workflows/release.yml)) runs on `v*` tags or manual dispatch, builds all three binaries on macOS, smokes the macOS binary in the build job and the uploaded Linux and Windows binaries on their native runners, and creates a draft GitHub Release on `v*` tags only after both `build` and `smoke` succeed. For manual dispatches (or before a tag release), download the `zepplens-standalone-binaries` artifact from a workflow run whose jobs all passed. Contributors can build the same folder locally with `bun run build:release`, which writes it to `dist/release`. The artifact zip does not keep the executable bit, so the `chmod` below is required.
 
 Verify the hashes before installation. With the whole folder, `shasum -a 256 -c SHA256SUMS` must report `OK` for every file. If you kept only your binary and `SHA256SUMS`, add `--ignore-missing`; otherwise the files you did not keep are reported as `FAILED open or read` and the command exits 1:
 
@@ -246,7 +246,7 @@ The repository introduces no telemetry, hosted backend, remote user account, Tau
 - The local database is not application-level encrypted. Use FileVault, BitLocker, LUKS, or equivalent full-disk encryption.
 - No ZeppBridge import is implemented or claimed. ZeppBridge storage compatibility was intentionally omitted until a safe, fixture-backed importer can be justified; use normalized ZeppLens JSON/CSV export for this project's data.
 - Publisher signing, notarization and live verification with mainland-China accounts remain pending.
-- Bun runtime notices are incomplete. `THIRD_PARTY_NOTICES.md` reproduces Bun's licensing statement (`docs/project/license.mdx` from the pinned `bun-types` package), which names the licenses of Bun, the libraries it statically links (JavaScriptCore/WebKit under LGPL-2, and MIT, BSD, Apache-2.0, zlib and other licensed libraries) and its embedded polyfills, and links to their upstream texts. It does not reproduce those license texts, and the LGPL relinking obligations for a distributed executable have not been reviewed. Collecting the texts for the embedded Bun version from Bun's source tree and that review are open follow-ups for the maintainer before binaries are distributed publicly.
+- The standalone artifacts include additional runtime notices and an application bundle for a separately built Bun. Exact transitive dependency coverage and corresponding source and relinking arrangements still require review before distributing binaries. See the [launch checklist](launch.md).
 
 ## Verification
 

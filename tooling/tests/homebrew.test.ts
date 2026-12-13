@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -19,13 +20,18 @@ test.skipIf(process.platform === "win32")(
       const dir = resolve(root, "dist/release");
       await mkdir(dir, { recursive: true });
       await Bun.write(resolve(root, "LICENSE"), "test license");
-      await Bun.write(resolve(dir, "THIRD_PARTY_NOTICES.md"), "test notices");
+      const resources = ["THIRD_PARTY_NOTICES.md", "RUNTIME.md", "zepplens.js"];
+      for (const file of resources) await Bun.write(resolve(dir, file), file);
       const names = ["zepplens-darwin-arm64", "zepplens-linux-x64"];
       for (const name of names) await Bun.write(resolve(dir, name), name);
       const checksums = await packageHomebrew(root);
       const formula = await Bun.file(resolve(root, "dist/homebrew-tap/Formula/zepplens.rb")).text();
       for (const name of names) {
         const file = `${name}.tar.gz`;
+        const contents = execFileSync("tar", ["-tzf", resolve(dir, file)], { encoding: "utf8" })
+          .trim()
+          .split("\n");
+        expect(contents).toEqual(["zepplens", "LICENSE", ...resources]);
         const digest = createHash("sha256")
           .update(await Bun.file(resolve(dir, file)).bytes())
           .digest("hex");

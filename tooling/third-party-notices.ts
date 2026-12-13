@@ -109,7 +109,7 @@ export function generateThirdPartyNotices(options: NoticesOptions): string {
       bun.statementVersion === bun.version
         ? `The licensing statement below is reproduced from ${bun.source}.`
         : `The licensing statement below is reproduced from ${bun.source}, which documents Bun ${bun.statementVersion}, not the embedded Bun ${bun.version}.`,
-      "It names the licenses of Bun, the libraries Bun statically links, and the polyfills it embeds, and links to their upstream license texts; those texts are not reproduced in this file.",
+      "It names the licenses of Bun, the libraries Bun statically links, and the polyfills it embeds, and links to their upstream license texts; the standalone release appends a versioned collection of upstream notices.",
     ].join(" "),
     stripFrontMatter(normalize(bun.licenseDocument))
       .replace(/^(#+) /gm, "#$1 ")
