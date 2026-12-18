@@ -167,6 +167,22 @@ describe("data health coverage", () => {
     expect(html).not.toContain("Observed");
   });
 
+  test("asks a never-synced archive to connect Zepp, and only that one", () => {
+    const html = text(
+      renderToStaticMarkup(
+        <DataHealthView
+          coverage={read([])}
+          coverageRange={{ endAt, startAt }}
+          status={{ counts: { coverage: 0, metrics: 0, rawRecords: 0 }, lastSync: null }}
+        />,
+      ),
+    );
+    expect(html).toContain("Connect your Zepp account");
+    expect(html).toContain("zepplens setup --open");
+    expect(html).toContain("Cloud fetch Not fetched");
+    expect(render(read([]))).not.toContain("Connect your Zepp account");
+  });
+
   test("states loading and errors instead of implying completeness", () => {
     expect(render(undefined)).toContain("Reading coverage…");
     expect(render("error")).toContain("Coverage could not be read.");

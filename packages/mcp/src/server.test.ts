@@ -8,7 +8,7 @@ import type {
   MetricObservation,
 } from "@zepplens/application";
 import { coverageMetricKeys, dailyMetricKeys, healthMetricKeys } from "@zepplens/contracts";
-import { createZeppLensMcpServer } from "./server";
+import { createZeppLensMcpServer, noArchiveMessage, type ZeppLensArchiveResolver } from "./server";
 
 type ReadModel = HealthReadModel & HealthCoverageReadModel;
 
@@ -186,6 +186,59 @@ describe("ZeppLens MCP server", () => {
       arguments: { workoutId: "a".repeat(64) },
     });
     expect(detail.structuredContent).toEqual({ workout: null });
+  });
+
+  test("answers every tool with a setup hint until the archive exists, then reads it", async () => {
+    let current: ReadModel | null = null;
+    const client = await connectClient(async () => current);
+    const calls = [
+      { name: "health_status" },
+      {
+        arguments: {
+          endAt: "2026-09-02T00:00:00.000Z",
+          metricKey: "steps",
+          startAt: "2026-09-01T00:00:00.000Z",
+        },
+        name: "metric_series",
+      },
+      { arguments: { date: "2026-09-01", utcOffsetMinutes: 0 }, name: "daily_summary" },
+      {
+        arguments: { endDate: "2026-09-02", startDate: "2026-09-01", utcOffsetMinutes: 0 },
+        name: "sleep_sessions",
+      },
+      { arguments: { date: "2026-09-01", utcOffsetMinutes: 0 }, name: "sleep_detail" },
+      {
+        arguments: { endAt: "2026-09-04T00:00:00.000Z", startAt: "2026-09-01T00:00:00.000Z" },
+        name: "workout_list",
+      },
+      { arguments: { workoutId: "a".repeat(64) }, name: "workout_detail" },
+      {
+        arguments: { endAt: "2026-09-02T00:00:00.000Z", startAt: "2026-09-01T00:00:00.000Z" },
+        name: "recovery_metrics",
+      },
+      {
+        arguments: { endAt: "2026-09-02T00:00:00.000Z", startAt: "2026-09-01T00:00:00.000Z" },
+        name: "data_coverage",
+      },
+    ];
+    const { tools } = await client.listTools();
+    expect(calls.map((call) => call.name)).toEqual(tools.map((tool) => tool.name));
+    for (const call of calls) {
+      const result = await client.callTool(call);
+      expect(result.isError).toBe(true);
+      expect(result.structuredContent).toBeUndefined();
+      expect(result.content).toEqual([{ text: noArchiveMessage, type: "text" }]);
+    }
+    expect(noArchiveMessage).toContain("zepplens setup --open");
+
+    current = series;
+    for (const call of calls) {
+      const result = await client.callTool(call);
+      expect(result.isError).toBeFalsy();
+      expect(result.structuredContent).toBeDefined();
+    }
+    const status = await client.callTool({ name: "health_status" });
+    expect(status.structuredContent).toEqual(series.status());
   });
 
   test("publishes the complete bounded read-only tool surface", async () => {
@@ -726,7 +779,7 @@ describe("ZeppLens MCP server", () => {
   });
 });
 
-async function connectClient(query: ReadModel): Promise<Client> {
+async function connectClient(query: ReadModel | ZeppLensArchiveResolver): Promise<Client> {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const server = createZeppLensMcpServer(query);
   const client = new Client({ name: "zepplens-test", version: "1.0.0" });

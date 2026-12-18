@@ -6,6 +6,8 @@
   <title>ZeppLens — A private dashboard for your Amazfit data</title>
   <meta name="description" content="Explore Amazfit workouts, sleep and heart rate on your computer. Try a sample archive, import workouts or sync your Zepp account.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bencehornyak.github.io/zepplens/">
+  <link rel="canonical" href="https://bencehornyak.github.io/zepplens/">
   <meta property="og:title" content="ZeppLens — Your health, in motion.">
   <meta property="og:description" content="A private, offline dashboard for your Amazfit workouts, sleep and heart rate. Try it with sample data.">
   <meta property="og:image" content="https://bencehornyak.github.io/zepplens/social.png">
@@ -126,23 +128,21 @@
 
     <section id="setup">
       <div class="wrap split">
-        <div data-reveal><div class="label">Setup · Source preview</div><h2>Run it on<br><em>your machine.</em></h2>
-          <p>Start with the <a href="https://github.com/benceHornyak/zepplens#build-from-source">source on GitHub</a> and <a href="https://bun.sh/">Bun 1.4.3</a>. Run these commands in the project folder. The built app runs on its own.</p></div>
+        <div data-reveal><div class="label">Setup · Public beta</div><h2>Run it on<br><em>your machine.</em></h2>
+          <p>Install with Homebrew or download the app from <a href="https://github.com/benceHornyak/zepplens/releases/latest">GitHub Releases</a>. It runs on its own, with no Bun or Node.js. Prefer to build it yourself? Follow the <a href="https://github.com/benceHornyak/zepplens#build-from-source">source instructions</a>.</p></div>
         <div data-reveal>
           <div class="platform">
-            <label for="platform">Build for</label>
+            <label for="platform">Install on</label>
             <select id="platform"><option value="darwin-arm64">Mac · Apple Silicon</option><option value="linux-x64">Linux · x64</option><option value="windows-x64.exe">Windows · x64</option></select>
           </div>
           <div class="terminal">
             <button type="button" id="copy" aria-live="polite">Copy</button>
-            <pre><code id="commands">bun install --frozen-lockfile
-bun run build:release:native
-cd dist/release
-./zepplens-darwin-arm64 setup --open</code></pre>
+            <pre><code id="commands">brew install bencehornyak/tap/zepplens
+zepplens setup --open</code></pre>
           </div>
           <p id="platform-note">Live Zepp sign-in has been tested on Apple Silicon Macs.</p>
           <h3>Choose how to start</h3>
-          <p><strong>Connect Zepp.</strong> Follow the browser guide, choose your history range and sync. The first connection usually requires a HAR file. Keep it private and delete it after verification.</p>
+          <p><strong>Connect Zepp.</strong> Follow the browser guide, choose your history range and sync. The first connection uses a HAR file, a recording of your browser’s traffic with Zepp. ZeppLens never asks for your password. Keep the file private and delete it after setup.</p>
           <p><strong>Import files.</strong> To skip sign-in, replace <code>setup --open</code> with <code>serve --open</code> and choose Imports in the dashboard.</p>
         </div>
       </div>
@@ -154,13 +154,14 @@ cd dist/release
         <details><summary>Where does my data live?</summary><p>Zepp sync writes to a local SQLite database. Imported summaries stay in this browser profile at the same address and port. Clearing site data removes them. Keep your original exports because archive backups and MCP only cover synced records.</p></details>
         <details><summary>What leaves my computer?</summary><p>Login and sync contact Zepp. You can browse offline afterward. ZeppLens has no telemetry. If you ask Ollama, it receives the displayed summary and your question locally. Other MCP clients may send results to their model provider.</p></details>
         <details><summary>Which watches work?</summary><p>ZeppLens reads the data your watch sends to your Zepp account. Available metrics depend on your Amazfit device, region and account history. This unofficial integration can break if Zepp changes its service.</p></details>
+        <details><summary>Is this an official Zepp app?</summary><p>No. ZeppLens is an independent project, not affiliated with, endorsed by or supported by Zepp Health. It uses undocumented Zepp interfaces, which may be against Zepp’s terms of service and could put your account at risk. Use it only with your own account. Zepp also offers an official <a href="https://www.zepp.com/privacy-support">personal data export</a>, which ZeppLens can import without signing in.</p></details>
         <details><summary>Can I take my data elsewhere?</summary><p>Yes. Export metrics as CSV or JSON, and include workout summaries with JSON. The <a href="https://github.com/benceHornyak/zepplens/blob/main/docs/reference.md">command reference</a> covers exports, backups and restoration.</p></details>
       </div>
     </section>
   </main>
   <footer class="wrap">
     <a href="#top" class="brand"><img src="mark.svg" width="29" height="26" alt="">ZeppLens</a>
-    <p>Independent software. Unaffiliated with Zepp Health.</p>
+    <p>Independent, unofficial software. Not affiliated with or endorsed by Zepp Health. Zepp and Amazfit are trademarks of their respective owners.</p>
     <a class="text-link" href="#top">Back to top ↑</a>
   </footer>
 </body>

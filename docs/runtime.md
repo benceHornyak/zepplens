@@ -2,6 +2,19 @@
 
 ZeppLens is MIT licensed. The standalone programs embed Bun 1.4.3. Bun links JavaScriptCore from WebKit and other libraries with their own terms. See the accompanying LICENSE and THIRD_PARTY_NOTICES.md, including the GNU Library General Public License version 2 and GNU Lesser General Public License version 2.1. You may modify the application for your own use and reverse engineer it to debug changes to these libraries.
 
+## Corresponding source
+
+The runtime source for this release is mirrored in the maintainer's GitHub account, tagged `zepplens-bun-v1.4.3` at the exact revisions Bun 1.4.3 uses.
+
+| Component | License | Source |
+| --- | --- | --- |
+| Bun 1.4.3, including its build scripts and dependency pins | MIT, with bundled components under their own terms | [benceHornyak/bun](https://github.com/benceHornyak/bun/tree/zepplens-bun-v1.4.3) (`c6da4a4d3010e5553438c60f6bd76d981976867c`) |
+| WebKit and JavaScriptCore | LGPL-2.0 / LGPL-2.1 and BSD | [benceHornyak/WebKit](https://github.com/benceHornyak/WebKit/tree/zepplens-bun-v1.4.3) (`0c06faadf65bf8e8c8ad3a5a8aca83e1e9ed653f`) |
+| TinyCC | LGPL-2.1 | [benceHornyak/tinycc](https://github.com/benceHornyak/tinycc/tree/zepplens-bun-v1.4.3) (`05f0fafaa3be31e31d7b4b5c17dc60f62c991171`) |
+| Bun's CSS parser, derived from Lightning CSS | MPL-2.0 | `src/css` in the Bun source above |
+
+The upstream projects are [oven-sh/bun](https://github.com/oven-sh/bun), [oven-sh/WebKit](https://github.com/oven-sh/WebKit) and [oven-sh/tinycc](https://github.com/oven-sh/tinycc). If a link stops working, open an issue in the ZeppLens repository to request the source.
+
 ## Run with another runtime
 
 The release includes the bundled application and dashboard as `zepplens.js`, the input to the standalone compiler. This file does not embed Bun. Homebrew installs it under `$(brew --prefix zepplens)/libexec`. To run it with a compatible Bun build, use that executable directly.

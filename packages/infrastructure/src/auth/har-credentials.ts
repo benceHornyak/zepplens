@@ -14,6 +14,9 @@ export class HarCredentialError extends Error {
   }
 }
 
+const recordAgain =
+  "If you're already signed in, open Developer Tools → Network, turn on Preserve log, reload the Zepp page, then export the HAR again.";
+
 interface HarHeader {
   name?: unknown;
   value?: unknown;
@@ -31,6 +34,12 @@ interface HarEntry {
 
 export function extractZeppCredentialFromHar(value: unknown): CredentialCandidate {
   const entries = readEntries(value);
+  if (entries.length === 0) {
+    throw new HarCredentialError(
+      "credential_not_found",
+      `The HAR file contains no recorded requests. ${recordAgain}`,
+    );
+  }
   const candidates = entries.flatMap(candidateFromEntry);
   const unique = new Map(
     candidates.map((candidate) => [
@@ -40,12 +49,15 @@ export function extractZeppCredentialFromHar(value: unknown): CredentialCandidat
   );
 
   if (unique.size === 0) {
-    throw new HarCredentialError("credential_not_found", "No usable Zepp API credential was found");
+    throw new HarCredentialError(
+      "credential_not_found",
+      `No usable Zepp API credential was found in the HAR file. Make sure you exported it from the Zepp tab while signed in. ${recordAgain}`,
+    );
   }
   if (unique.size > 1) {
     throw new HarCredentialError(
       "conflicting_credentials",
-      "The HAR contains conflicting Zepp credentials",
+      "The HAR contains conflicting Zepp credentials from more than one session or account. Sign in with one account and record a new HAR.",
     );
   }
   return [...unique.values()][0] as CredentialCandidate;

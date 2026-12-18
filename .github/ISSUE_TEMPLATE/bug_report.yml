@@ -1,5 +1,6 @@
 name: Bug report
 description: Report a reproducible problem using synthetic data
+labels: [bug]
 body:
   - type: markdown
     attributes:

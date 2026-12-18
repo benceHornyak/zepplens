@@ -16,9 +16,7 @@ See the [testing guide](testing.md) for reproducible checks and the [security mo
 
 ## Homebrew distribution
 
-The planned community tap is `bencehornyak/tap`. It supports Apple Silicon macOS and x86-64 Linux. The tap is pending publication. Until then, use the [source build](../README.md#build-from-source).
-
-After publication, install and launch with
+The community tap is `bencehornyak/tap`. It supports Apple Silicon macOS and x86-64 Linux. On other platforms, [download a release](#install-a-standalone-binary) or use the [source build](../README.md#build-from-source). Install and launch with
 
 ```sh
 brew install bencehornyak/tap/zepplens
@@ -36,7 +34,7 @@ Update with `brew update` followed by `brew upgrade zepplens`. If another copy i
 
 ## Install a standalone binary
 
-The release build produces these files.
+Download the files for your platform from the [latest release](https://github.com/benceHornyak/zepplens/releases/latest). Each release contains these files.
 
 - `zepplens-darwin-arm64`
 - `zepplens-linux-x64`
@@ -48,6 +46,8 @@ The release build produces these files.
 The `Release artifacts` workflow ([.github/workflows/release.yml](../.github/workflows/release.yml)) runs on `v*` tags or manual dispatch, builds all three binaries on macOS, smokes the macOS binary in the build job and the uploaded Linux and Windows binaries on their native runners, and creates a draft GitHub Release on `v*` tags only after both `build` and `smoke` succeed. For manual dispatches (or before a tag release), download the `zepplens-standalone-binaries` artifact from a workflow run whose jobs all passed. Contributors can build the same folder locally with `bun run build:release`, which writes it to `dist/release`. The artifact zip does not keep the executable bit, so the `chmod` below is required.
 
 Verify the hashes before installation. With the whole folder, `shasum -a 256 -c SHA256SUMS` must report `OK` for every file. If you kept only your binary and `SHA256SUMS`, add `--ignore-missing`; otherwise the files you did not keep are reported as `FAILED open or read` and the command exits 1:
+
+Releases built after the repository became public also carry a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations). With the GitHub CLI, `gh attestation verify zepplens-darwin-arm64 --repo benceHornyak/zepplens` confirms that the file was built by this repository's release workflow.
 
 ```bash
 shasum -a 256 --ignore-missing -c SHA256SUMS
@@ -85,7 +85,7 @@ zepplens mcp
 
 Plain `setup` exits immediately after successful verification. Use `login` to reconnect explicitly, or `setup --check` to verify without prompting. Network errors leave the saved session alone. For encrypted storage, use `setup --check --encrypted-store` with the passphrase piped on standard input.
 
-If the session is missing or rejected, setup opens a short-lived page bound to `127.0.0.1`. [Zepp partner OAuth](https://devopen.zepp.com/docs/getting-started/partner-onboarding) requires enterprise approval and public callbacks. Personal setup uses the existing local handoff. The page explains how to sign in on the official site, export a sensitive-header HAR, and hand that file directly to the local process. ZeppLens extracts only the eligible allow-listed request credential, verifies it with one bounded authenticated request, stores it, and does not copy or retain the HAR. The original HAR remains where the user saved it and should be treated like a password until the user deletes it.
+If the session is missing or rejected, setup opens a short-lived page bound to `127.0.0.1`. [Zepp partner OAuth](https://devopen.zepp.com/docs/getting-started/partner-onboarding) requires enterprise approval and public callbacks. Personal setup uses the existing local handoff. The page explains how to sign in on the official site, open the browser's Network panel with **Preserve log** enabled, reload the page, export a HAR and hand that file directly to the local process. Recording after you sign in usually keeps your email and password out of the file. A HAR recorded during sign-in can contain both. ZeppLens never asks for or handles your Zepp password. ZeppLens extracts only the eligible allow-listed request credential, verifies it with one bounded authenticated request, stores it, and does not copy or retain the HAR. The original HAR remains where the user saved it and should be treated like a password until the user deletes it. Zepp sessions eventually expire. When `sync` reports that the session was rejected, run `zepplens setup --open` again with a fresh HAR.
 
 The browser guide runs for 15 minutes. Choose **Show me how** for desktop browser instructions. Use the browser selector if the suggested browser is wrong. If you already have a file, choose **I have a HAR file** or drop it anywhere on the welcome or guide screen. Select one file up to 32 MiB, review its name and size, then choose **Verify connection**. If Zepp is unreachable, choose **Retry verification** without reselecting your file. A rejected or unusable session clears the selection. Some exports omit session data and cannot connect. Once connected, delete the file and choose a sync range or **Finish for now**. Sync reports committed batches and can be retried after interruption. **Open dashboard** closes the setup listener and starts the local dashboard. Leave the terminal running until you finish, then press Ctrl+C. If the default port is busy, use `zepplens serve --port 43923 --open`.
 
@@ -100,12 +100,6 @@ To sync from the dashboard with encrypted credentials, pipe the passphrase to `z
 Open `zepplens login` and choose **Preview workouts**. Select the unzipped `SPORT.csv` from your own [Zepp personal data export](https://www.zepp.com/privacy-support). The preview supports UTF-8 comma-separated files up to 8 MiB and 50,000 workouts with the columns `type`, `startTime`, `sportTime(s)` and `distance(m)`. The timestamp must include a UTC offset or Z. Empty distances stay missing. The preview treats sport 1 as running and uses the date recorded in the file.
 
 The browser reads your selection locally. **Back**, a reload or the 15-minute setup timeout clears the results. The preview does not create an account connection, populate the database or enable MCP. To stop the listener, press Ctrl+C in the terminal.
-
-## Experimental US2 email login
-
-Use `zepplens setup --email --open` only for your own Zepp email account confirmed to use US2. This uses the [unofficial Zepp client](https://www.npmjs.com/package/@dofek/zepp-client). It has been tested with simulated responses only. It cannot handle MFA, social sign-in or other regions. If unsure of your region, use the HAR guide.
-
-Type your email and password at the hidden terminal prompts. The client sends them to Zepp’s US service. ZeppLens verifies the returned session before saving it in native secret storage and opening the sync guide. Press Ctrl+C to cancel. Never put passwords in arguments or pipes. If the guide is already open, run `zepplens login --email` in another terminal and choose **Check connection**.
 
 ## Connect with an existing Zepp credential
 
@@ -126,9 +120,9 @@ This mode cannot issue a credential from an email and password or read your brow
 ## Command reference
 
 ```text
-zepplens setup [--open | --email [--open] | --credential-stdin [--open] | --har <path> | --check]
+zepplens setup [--open | --credential-stdin [--open] | --har <path> | --check]
 zepplens setup (--har <path> | --check) --encrypted-store
-zepplens login [--email | --credential-stdin | --har <path> | --check]
+zepplens login [--credential-stdin | --har <path> | --check]
 zepplens login (--har <path> | --check) --encrypted-store
 zepplens sync [--json] [--encrypted-store] [--backfill-from <YYYY-MM-DD>] [--streams <all|daily|extended|workouts>]
 zepplens status [--json]
@@ -145,6 +139,8 @@ zepplens help
 Export dates are inclusive UTC calendar dates. The generated JSON records that exact half-open timestamp range; CSV carries normalized observations only. Pass `--include-workouts` with `--format json` to append normalized workout summaries (without precise routes) to the JSON export. Neither format includes raw source payloads or credentials.
 
 To fetch historical data older than the initial 30-day incremental window, run `zepplens sync --backfill-from <YYYY-MM-DD>` (optionally scoped with `--streams all|daily|extended|workouts`). Backfill walks backward in resumable chunks (90-day chunks for workouts and extended streams, single calendar days for daily band/sleep/heart-rate data), stores separate backfill progress cursors so forward incremental sync is unaffected, records `fetched_present`, `fetched_empty`, or `failed` coverage for every historical interval, and resumes cleanly after an interruption or when extending further into the past.
+
+ZeppLens paces every request to Zepp at one per 1.0–1.5 seconds and identifies itself with a `zepplens/<version>` user agent. It also sends the app identifier headers that Zepp's API expects. A daily sync takes about 20 seconds and a first sync about a minute. A full backfill from 2010 makes about 6,600 requests and takes two to three hours, plus about a second per workout detail. If Zepp asks ZeppLens to slow down with a `Retry-After` of a minute or less, it waits and retries up to twice. A longer delay stops the sync with the time to try again. Rejected sessions are never retried. In an interactive terminal, `sync` shows one progress line with the batches saved and the earliest date reached. Scheduled or piped runs and `--json` print only the result.
 
 ## Local dashboard
 
@@ -176,6 +172,8 @@ Only a loopback dashboard exposes Imports, sync controls and local AI. The serve
   }
 }
 ```
+
+`zepplens mcp` also starts before the first sync. Until an archive exists, each tool returns an error result asking the user to run `zepplens setup --open` and `zepplens sync`. The tools start answering after the first sync without a restart.
 
 The read-only tools are `health_status`, `metric_series`, `daily_summary`, `sleep_sessions`, `sleep_detail`, `workout_list`, `workout_detail`, `recovery_metrics`, and `data_coverage`. Tool schemas bound date ranges and result counts, state units and time interpretation, preserve missing reasons and coverage states, and never expose credentials, raw cookies, raw payloads, or precise workout routes.
 
@@ -246,7 +244,7 @@ The repository introduces no telemetry, hosted backend, remote user account, Tau
 - The local database is not application-level encrypted. Use FileVault, BitLocker, LUKS, or equivalent full-disk encryption.
 - No ZeppBridge import is implemented or claimed. ZeppBridge storage compatibility was intentionally omitted until a safe, fixture-backed importer can be justified; use normalized ZeppLens JSON/CSV export for this project's data.
 - Publisher signing, notarization and live verification with mainland-China accounts remain pending.
-- The standalone artifacts include additional runtime notices and an application bundle for a separately built Bun. Exact transitive dependency coverage and corresponding source and relinking arrangements still require review before distributing binaries. See the [launch checklist](launch.md).
+- The standalone artifacts embed Bun. They include its runtime notices, an application bundle for a separately built Bun, and links to the corresponding runtime source. See [runtime sources](runtime.md).
 
 ## Verification
 

@@ -1,17 +1,21 @@
 # ZeppLens
 
+[![CI](https://github.com/benceHornyak/zepplens/actions/workflows/ci.yml/badge.svg)](https://github.com/benceHornyak/zepplens/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/benceHornyak/zepplens?include_prereleases&sort=semver)](https://github.com/benceHornyak/zepplens/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **A local archive of your Amazfit workouts, sleep and heart rate.**
 
 Sync from Zepp, explore your history offline, and ask questions with an AI assistant you choose. One executable includes a local dashboard, a command line and a read-only [MCP server](#ask-your-archive). No ZeppLens account or background service required.
 
-[Get started](#get-started) · [Homebrew](#homebrew) · [Import older workouts](#find-your-last-10k) · [Privacy](#what-stays-on-your-computer) · [Full reference](docs/reference.md)
+> **Unofficial project.** ZeppLens is independent and is not affiliated with, endorsed by or supported by Zepp Health. It uses undocumented Zepp interfaces, which may be against Zepp’s terms of service and could put your Zepp account at risk. Use it only with your own account. [Details](#unofficial-project)
+
+[Try the demo](https://bencehornyak.github.io/zepplens/demo.html) · [Get started](#get-started) · [Import older workouts](#find-your-last-10k) · [Privacy](#what-stays-on-your-computer) · [Full reference](docs/reference.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/dashboard.png">
   <img src="site/dashboard-light.png" alt="ZeppLens weekly dashboard showing activity, sleep and heart rate from a sample archive">
 </picture>
 
-*Dashboard preview with synthetic data.* To explore a sample archive, run `bun run build:site` after installing dependencies and open `dist/site/demo.html`. The built demo runs offline without installation or credentials.
+*Dashboard preview with synthetic data.* The [interactive demo](https://bencehornyak.github.io/zepplens/demo.html) runs in your browser with a sample archive. No installation or account needed.
 
 ## Find your last 10K
 
@@ -32,13 +36,11 @@ In **Insights**, choose a year and select a day on the heatmap to see its workou
 
 ## Get started
 
-**Source preview.** ZeppLens is an unofficial integration. Changes to Zepp can interrupt sync. Tested with a real international Zepp account on Apple Silicon. Linux x64 and Windows x64 are build targets. Live sign-in on those platforms and mainland China accounts remains unverified.
-
-[Build from source](#build-from-source) to try it today. Once you have the app, you can preview a workout export without signing in.
+**Public beta.** Changes to Zepp can interrupt sync. Tested with a real international Zepp account on Apple Silicon. Linux x64 and Windows x64 builds pass automated checks, but live sign-in on those platforms and mainland China accounts remain unverified. Intel Macs and ARM Linux are not supported yet.
 
 ### Homebrew
 
-**Coming soon.** The community tap is pending publication. Once it’s live, users on Apple Silicon Macs and x86-64 Linux will be able to install the standalone app without Bun or Node.js.
+On Apple Silicon Macs and x86-64 Linux:
 
 ```sh
 brew install bencehornyak/tap/zepplens
@@ -47,31 +49,43 @@ zepplens setup --open
 
 To update, run `brew update` followed by `brew upgrade zepplens`. Check the installed version with `zepplens version`. Uninstalling with `brew uninstall zepplens` keeps your local archive and saved session. See [Homebrew troubleshooting](docs/reference.md#homebrew-distribution) and [removing local data](docs/reference.md#backups-restore-and-data-retention).
 
+### Download a release
+
+Download your platform’s executable and `SHA256SUMS` from the [latest release](https://github.com/benceHornyak/zepplens/releases/latest). Verify the checksum and put the executable on your `PATH` as `zepplens`. See [installation instructions](docs/reference.md#install-a-standalone-binary) for macOS, Linux and Windows. The executables run without Bun or Node.js.
+
 ### Build from source
 
-Download the source from [GitHub](https://github.com/benceHornyak/zepplens) and open a terminal in the project folder. Use [Bun](https://bun.sh/) at the version in [`.bun-version`](.bun-version). On an Apple Silicon Mac, run
+Use [Bun](https://bun.sh/) at the version in [`.bun-version`](.bun-version). On an Apple Silicon Mac, run
 
 ```sh
+git clone https://github.com/benceHornyak/zepplens.git
+cd zepplens
 bun install --frozen-lockfile
 bun run build:release:native
-./dist/release/zepplens-darwin-arm64 setup --open
+sudo install -d /usr/local/bin
+sudo install -m 755 dist/release/zepplens-darwin-arm64 /usr/local/bin/zepplens
+zepplens setup --open
 ```
 
-For other platforms, checksums and installation on your `PATH`, see [installation instructions](docs/reference.md#install-a-standalone-binary). The other examples assume the executable is on your `PATH` as `zepplens`. The built executable runs without Bun or Node.js.
+On x86-64 Linux, install `dist/release/zepplens-linux-x64` instead. On Windows, run the first four commands in PowerShell, then copy `dist\release\zepplens-windows-x64.exe` to a folder on your `PATH` as `zepplens.exe`.
 
 ### Connect and sync
 
-**First sign-in.** If you already manage a compatible Zepp app credential, you can [connect without HAR or OAuth](docs/reference.md#connect-with-an-existing-zepp-credential). Otherwise the browser guide uses a HAR file. It can contain credentials. Keep it private, never attach it to an issue, and delete it after verification.
+ZeppLens signs in with a HAR file, a recording of your browser’s traffic with the Zepp website. ZeppLens never asks for your Zepp password. It reads only the session token from the file and doesn’t keep a copy.
 
-**US2 email sign-in is experimental.** See [terminal sign-in](docs/reference.md#experimental-us2-email-login) if you know your account uses US2. This option has only been tested offline and does not support EU accounts or MFA.
+**A HAR file can contain your email, password and session token.** Treat it like a password. Never attach it to an issue, and delete it once setup is complete. The guide shows how to record it after you sign in, which usually keeps your password out of the file.
 
-**Try it without signing in.** In the first-run guide, choose **Preview workouts** and select an unzipped Zepp `SPORT.csv`. See your latest 10K and browse the file in your browser. This temporary preview leaves your archive untouched. [Supported export format](docs/reference.md#preview-a-workout-export)
+**Try it without signing in.** In the first-run guide, choose **Preview workouts** and select an unzipped `SPORT.csv` from Zepp’s official [personal data export](https://www.zepp.com/privacy-support). See your latest 10K and browse the file in your browser. This temporary preview leaves your archive untouched. [Supported export format](docs/reference.md#preview-a-workout-export)
 
-1. Run `zepplens setup --open` if you haven't already. Choose **Show me how** for browser instructions or **I have a HAR file** to skip ahead. You can also drop the file onto the welcome screen. Review the filename, choose **Verify connection**, then delete the original after verification. A valid saved session skips this step.
+1. Run `zepplens setup --open`. Choose **Show me how** for browser instructions or **I have a HAR file** to skip ahead. You can also drop the file onto the welcome screen. Review the filename, choose **Verify connection**, then delete the HAR. A valid saved session skips this step. If you already manage a Zepp app credential, you can [connect without a HAR](docs/reference.md#connect-with-an-existing-zepp-credential).
 2. Choose 30 days, 365 days, all available history back to 2010, or a start date. Start the sync and choose **Open dashboard**. Longer imports save progress in batches.
 3. Keep the terminal open while you browse. Press Ctrl+C to stop the dashboard. Your archive stays on disk.
 
 Click **Sync** to refresh your local dashboard. Use the arrow beside it to import older history. Run `zepplens serve --open` to browse again. [Schedule updates](docs/reference.md#background-sync-without-a-resident-app) with your operating system if you prefer.
+
+ZeppLens paces its requests to Zepp at about one per second. A daily sync takes under a minute. Fetching everything back to 2010 takes about two to three hours and resumes where it stopped. Zepp sessions eventually expire. When sync says your session was rejected, run `zepplens setup --open` again with a fresh HAR.
+
+On Linux, the native credential store needs a Secret Service provider such as GNOME Keyring, with a D-Bus session. On a headless server, use [`--encrypted-store`](docs/reference.md#quickstart) instead.
 
 ## Import without signing in
 
@@ -89,7 +103,7 @@ Connect a local MCP client to the same archive the dashboard reads. Try asking
 
 > Compare my sleep duration on nights after a run with other nights over the past four weeks. How many nights did you find in each group?
 
-For clients that use `mcpServers`, replace the path with the absolute path to your executable.
+With Claude Code, run `claude mcp add zepplens -- /absolute/path/to/zepplens mcp`. For clients that use `mcpServers`, replace the path with the absolute path to your executable. On Windows, escape backslashes in JSON, for example `C:\\Tools\\zepplens.exe`.
 
 ```json
 {
@@ -102,7 +116,7 @@ For clients that use `mcpServers`, replace the path with the absolute path to yo
 }
 ```
 
-The [nine read-only tools](docs/reference.md#mcp-configuration) can query synced data and check coverage. They cannot start a sync or change your archive. You can use the dashboard and exports without an AI assistant.
+The [nine read-only tools](docs/reference.md#mcp-configuration) can query synced data and check coverage. They cannot start a sync or change your archive. Before your first sync, the tools reply with a setup hint instead of failing. You can use the dashboard and exports without an AI assistant.
 
 ## What stays on your computer
 
@@ -122,14 +136,22 @@ zepplens export --from 2026-01-01 --to 2026-01-31 --format csv --output january.
 zepplens export --from 2026-01-01 --to 2026-01-31 --format json --include-workouts --output january.json
 ```
 
+## Unofficial project
+
+ZeppLens is an independent, unofficial project. It is not affiliated with, endorsed by or supported by Zepp Health Corporation. Zepp and Amazfit are trademarks of their respective owners and are used here only to describe compatibility.
+
+ZeppLens reads your own data through undocumented Zepp interfaces. Using it may violate Zepp’s terms of service and could result in suspension of your Zepp account. Use it at your own risk and only with your own account. Zepp also offers official ways to get your data: the in-app [personal data export](https://www.zepp.com/privacy-support), data access requests to Zepp’s privacy team, and a [partner API](https://devopen.zepp.com/docs/getting-started/partner-onboarding) for approved developers.
+
+If you represent Zepp Health and have a concern about this project, please [open an issue](https://github.com/benceHornyak/zepplens/issues/new/choose). We will respond promptly.
+
 ## Contributing
 
-Run `bun run check` before submitting changes. Use synthetic data for examples and bug reports. Keep HAR files, account identifiers, health records and credentials out of issues, logs and commits.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Run `bun run check` before submitting changes. Use synthetic data for examples and bug reports. Keep HAR files, account identifiers, health records and credentials out of issues, logs and commits.
 
-[Contributor checks](docs/reference.md#verification) · [Architecture](docs/reference.md#architecture-and-privacy) · [Testing](docs/testing.md) · [Report a security issue](SECURITY.md) · [Landing page source](site/)
+[Architecture](docs/reference.md#architecture-and-privacy) · [Testing](docs/testing.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Report a security issue](SECURITY.md) · [Landing page source](site/)
 
 ## Credits and license
 
 ZeppLens is an independent community project inspired by [ZeppBridge](https://github.com/lingcang728/ZeppBridge). Its endpoint behavior informed the ZeppLens adapters, and ZeppLens adapted the band heart-rate wire-format interpretation from its MIT-licensed implementation. See the [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
-ZeppLens is unaffiliated with Zepp Health. Device readings and synced records can be incomplete or inaccurate. ZeppLens is not a medical device.
+Device readings and synced records can be incomplete or inaccurate. ZeppLens is not a medical device.

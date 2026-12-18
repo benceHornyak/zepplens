@@ -14,16 +14,20 @@ import {
   openQueryDatabase,
   openWritableDatabase,
   SqliteHealthQuery,
+  ZeppSyncError,
 } from "@zepplens/infrastructure";
 import {
   CliError,
   describeCommandFailure,
   exportToNewFile,
+  noArchiveMessage,
+  notConnectedMessage,
   parseExportOptions,
   parseLoginArguments,
   parseServeOptions,
   parseSyncOptions,
   runCli,
+  sessionRejectedMessage,
 } from "./cli";
 
 const genericFailure = "Command failed. Run zepplens diagnostics for more information.";
@@ -117,8 +121,9 @@ describe("runCli", () => {
 
     expect(await runCli([], dependencies)).toBe(0);
     expect(output.join("\n")).toContain(
-      "zepplens login [--email | --credential-stdin | --har <path> | --check]",
+      "zepplens login [--credential-stdin | --har <path> | --check]",
     );
+    expect(output.join("\n")).not.toMatch(/email|password/i);
 
     output.length = 0;
     expect(await runCli(["--version"], dependencies)).toBe(0);
@@ -377,17 +382,17 @@ describe("parseLoginArguments", () => {
       ["--har"],
       ["--check", "--har", "x"],
       ["--check", "--json"],
-      ["--email", "secret"],
-      ["--email", "--credential-stdin"],
-      ["--har", "--email"],
+      ["--email"],
+      ["--email", "--open"],
+      ["--har", "--credential-stdin"],
       ["--credential-stdin", "secret"],
       ["--open", "--credential-stdin", "--check"],
     ]) {
       expect(() => parseLoginArguments(args, "setup")).toThrow(
-        "Usage: zepplens setup [--open | --email [--open] | --credential-stdin [--open] | --har <path> | --check]",
+        "Usage: zepplens setup [--open | --credential-stdin [--open] | --har <path> | --check]",
       );
       expect(() => parseLoginArguments(args, "login")).toThrow(
-        "Usage: zepplens login [--email | --credential-stdin | --har <path> | --check]",
+        "Usage: zepplens login [--credential-stdin | --har <path> | --check]",
       );
     }
   });
@@ -488,6 +493,28 @@ describe("describeCommandFailure", () => {
     });
     expect(describeCommandFailure(failed)).toBe(
       "Restore failed; the previous archive was saved to /backups/zepplens-pre-restore.sqlite3",
+    );
+  });
+
+  test("points a newcomer without an archive or connection at guided setup", () => {
+    for (const message of [noArchiveMessage, notConnectedMessage, sessionRejectedMessage]) {
+      expect(message).toContain("`zepplens setup --open`");
+      expect(describeCommandFailure(new CliError(message))).toBe(message);
+    }
+    expect(noArchiveMessage).toContain("`zepplens sync`");
+    expect(notConnectedMessage).toContain("`zepplens sync`");
+  });
+
+  test("turns a rejected Zepp session into a reconnect hint", () => {
+    for (const status of [401, 403]) {
+      expect(
+        describeCommandFailure(
+          new ZeppSyncError("Stored Zepp authentication was rejected", status),
+        ),
+      ).toBe(sessionRejectedMessage);
+    }
+    expect(describeCommandFailure(new ZeppSyncError("Zepp sync was rate limited", 429))).toBe(
+      "Zepp sync was rate limited",
     );
   });
 

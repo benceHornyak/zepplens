@@ -1,6 +1,13 @@
 import { validateRegionOrigin } from "../auth";
 import { awaitWithAbort } from "../network/await-with-abort";
-import { ZeppSyncError } from "./zepp-band-data-source";
+import type { ZeppRequestPacer } from "./zepp-request-pacer";
+import { ZeppSyncError } from "./zepp-sync-error";
+import {
+  defaultZeppPacer,
+  sendZeppRequest,
+  type ZeppFetch,
+  zeppRequestHeaders,
+} from "./zepp-transport";
 
 export interface ZeppCredentials {
   accountId: string;
@@ -10,14 +17,21 @@ export interface ZeppCredentials {
 export interface SourceOptions {
   now?: () => Date;
   fetch?: (request: Request) => Promise<Response>;
+  /** Spaces requests; defaults to the shared pacer, or none when `fetch` is injected. */
+  pacer?: ZeppRequestPacer;
 }
 
 export class ZeppJsonClient {
+  readonly #fetch: ZeppFetch;
   readonly #origin: string;
+  readonly #pacer: ZeppRequestPacer;
   constructor(
     private readonly credentials: ZeppCredentials,
-    private readonly fetcher: (request: Request) => Promise<Response> = fetch,
+    fetcher?: ZeppFetch,
+    pacer?: ZeppRequestPacer,
   ) {
+    this.#fetch = fetcher ?? fetch;
+    this.#pacer = defaultZeppPacer(fetcher, pacer);
     this.#origin = validateRegionOrigin(credentials.regionOrigin);
     if (
       !/^\d{1,32}$/.test(credentials.accountId) ||
@@ -34,23 +48,10 @@ export class ZeppJsonClient {
     const url = new URL(path, this.#origin);
     url.search = new URLSearchParams(params).toString();
     if (url.origin !== this.#origin) throw new ZeppSyncError("Invalid sync origin");
-    const signal = parent
-      ? AbortSignal.any([parent, AbortSignal.timeout(35000)])
-      : AbortSignal.timeout(35000);
-    const response = await awaitWithAbort(
-      this.fetcher(
-        new Request(url.toString(), {
-          headers: {
-            accept: "application/json",
-            apptoken: this.credentials.token,
-            appname: "com.huami.midong",
-            appplatform: "ios_phone",
-          },
-          redirect: "manual",
-          signal,
-        }),
-      ),
-      signal,
+    const { response, signal } = await sendZeppRequest(
+      url.toString(),
+      zeppRequestHeaders(this.credentials.token),
+      { fetch: this.#fetch, pacer: this.#pacer, signal: parent },
     );
     if (response.status === 404 || response.status === 410) return null;
     if (!response.ok)

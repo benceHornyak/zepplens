@@ -64,10 +64,30 @@ const calendarDaySchema = {
   window: dayWindowSchema,
 };
 
+export type ZeppLensArchive = HealthReadModel & HealthCoverageReadModel;
+
+/** Looks the archive up again on every tool call; null until the first sync creates it. */
+export type ZeppLensArchiveResolver = () =>
+  | ZeppLensArchive
+  | null
+  | Promise<ZeppLensArchive | null>;
+
+export const noArchiveMessage =
+  "No ZeppLens archive yet. Ask the user to run `zepplens setup --open` and `zepplens sync`.";
+
 export function createZeppLensMcpServer(
-  query: HealthReadModel & HealthCoverageReadModel,
+  archive: ZeppLensArchive | ZeppLensArchiveResolver,
 ): McpServer {
   const server = new McpServer({ name: "zepplens", version: zepplensVersion });
+  const resolveArchive = typeof archive === "function" ? archive : () => archive;
+  const withArchive =
+    <Args extends unknown[], Result>(
+      handler: (query: ZeppLensArchive, ...args: Args) => Promise<Result>,
+    ) =>
+    async (...args: Args): Promise<Result | ReturnType<typeof noArchiveResult>> => {
+      const query = await resolveArchive();
+      return query ? handler(query, ...args) : noArchiveResult();
+    };
 
   server.registerTool(
     "health_status",
@@ -78,10 +98,10 @@ export function createZeppLensMcpServer(
       outputSchema: archiveHealthStatusSchema,
       title: "Health archive status",
     },
-    async () => {
+    withArchive(async (query) => {
       const status = query.status();
       return toolResult({ counts: status.counts, lastSync: status.lastSync });
-    },
+    }),
   );
 
   server.registerTool(
@@ -99,7 +119,7 @@ export function createZeppLensMcpServer(
       }),
       title: "Metric series",
     },
-    async (input) => {
+    withArchive(async (query, input) => {
       assertBoundedRange(input.startAt, input.endAt);
       if (!(healthMetricKeys as readonly string[]).includes(input.metricKey)) {
         return unknownMetric(input.metricKey, healthMetricKeys);
@@ -110,7 +130,7 @@ export function createZeppLensMcpServer(
         coverage: coverage.intervals,
         coverageTruncated: coverage.truncated,
       });
-    },
+    }),
   );
 
   server.registerTool(
@@ -124,11 +144,12 @@ export function createZeppLensMcpServer(
       outputSchema: z.object({ ...calendarDaySchema, utcOffsetMinutes: utcOffsetSchema }),
       title: "Daily health summary",
     },
-    async ({ date, utcOffsetMinutes }) =>
+    withArchive(async (query, { date, utcOffsetMinutes }) =>
       toolResult({
         ...readCalendarDays(query, dailyMetricKeys, [date], utcOffsetMinutes)[0],
         utcOffsetMinutes,
       }),
+    ),
   );
 
   server.registerTool(
@@ -151,7 +172,7 @@ export function createZeppLensMcpServer(
       }),
       title: "Sleep sessions",
     },
-    async ({ endDate, limit, startDate, utcOffsetMinutes }) => {
+    withArchive(async (query, { endDate, limit, startDate, utcOffsetMinutes }) => {
       const dates = calendarDates(startDate, endDate);
       const truncated = dates.length > limit;
       return toolResult({
@@ -159,7 +180,7 @@ export function createZeppLensMcpServer(
         sessions: readCalendarDays(query, sleepMetricKeys, dates.slice(0, limit), utcOffsetMinutes),
         truncated,
       });
-    },
+    }),
   );
 
   server.registerTool(
@@ -173,11 +194,12 @@ export function createZeppLensMcpServer(
       outputSchema: z.object({ ...calendarDaySchema, utcOffsetMinutes: utcOffsetSchema }),
       title: "Sleep detail",
     },
-    async ({ date, utcOffsetMinutes }) =>
+    withArchive(async (query, { date, utcOffsetMinutes }) =>
       toolResult({
         ...readCalendarDays(query, sleepMetricKeys, [date], utcOffsetMinutes)[0],
         utcOffsetMinutes,
       }),
+    ),
   );
 
   server.registerTool(
@@ -196,10 +218,10 @@ export function createZeppLensMcpServer(
       outputSchema: workoutPageSchema,
       title: "Workout list",
     },
-    async ({ endAt, startAt, limit, offset }) => {
+    withArchive(async (query, { endAt, startAt, limit, offset }) => {
       assertBoundedRange(startAt, endAt);
       return toolResult(query.workouts({ endAt, startAt, limit, offset }));
-    },
+    }),
   );
 
   server.registerTool(
@@ -211,7 +233,7 @@ export function createZeppLensMcpServer(
       outputSchema: z.object({ workout: workoutSchema.nullable() }),
       title: "Workout detail",
     },
-    async ({ workoutId }) => toolResult({ workout: query.workout(workoutId) }),
+    withArchive(async (query, { workoutId }) => toolResult({ workout: query.workout(workoutId) })),
   );
 
   server.registerTool(
@@ -233,7 +255,7 @@ export function createZeppLensMcpServer(
       }),
       title: "Recovery and body metrics",
     },
-    async ({ endAt, limit, startAt }) => {
+    withArchive(async (query, { endAt, limit, startAt }) => {
       assertBoundedRange(startAt, endAt);
       const series = recoveryMetricKeys.map(
         (metricKey) =>
@@ -244,7 +266,7 @@ export function createZeppLensMcpServer(
         nextStartAt: Object.fromEntries(series.map(([key, read]) => [key, read.nextStartAt])),
         truncated: Object.fromEntries(series.map(([key, read]) => [key, read.truncated])),
       });
-    },
+    }),
   );
 
   server.registerTool(
@@ -263,7 +285,7 @@ export function createZeppLensMcpServer(
       outputSchema: coverageResponseSchema,
       title: "Data coverage intervals",
     },
-    async (input) => {
+    withArchive(async (query, input) => {
       assertBoundedRange(input.startAt, input.endAt);
       const { metricKey } = input;
       if (
@@ -273,7 +295,7 @@ export function createZeppLensMcpServer(
         return unknownMetric(metricKey, coverageMetricKeys);
       }
       return toolResult(readBoundedCoverage(query, input));
-    },
+    }),
   );
 
   return server;
@@ -570,6 +592,11 @@ function unknownMetric(metricKey: string, knownKeys: readonly string[]) {
     ],
     isError: true,
   };
+}
+
+/** A tool error, not a server failure: the client stays connected and the model reads the hint. */
+function noArchiveResult() {
+  return { content: [{ text: noArchiveMessage, type: "text" as const }], isError: true };
 }
 
 function toolResult(structuredContent: Record<string, unknown>) {

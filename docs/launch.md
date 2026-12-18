@@ -2,20 +2,33 @@
 
 Keep both repositories private during staging. A private GitHub Pages source can still produce a public site. The Pages workflow only runs for a public repository on main.
 
-## Private staging
+## Before changing visibility
 
-- Run the release workflow manually on the candidate commit. Verify the commit, all three native smoke checks and the SHA256SUMS ledger. Keep the two workflow artifacts together.
-- Prepare one draft release for the version in the CLI. Attach the contents of the standalone artifact. Keep it in draft while reviewing distribution. Do not trigger another tag build over an existing draft.
-- Stage the formula from the matching homebrew-tap artifact in the private tap. Its release URLs cannot work anonymously before publication.
-- Review [runtime sources and notices](runtime.md). Reconcile reference versions and any transitive native code with the actual runtime, and verify availability of corresponding library sources, modifications and relinking materials for the selected distribution method. Running the application bundle with a separate Bun executable checks application portability only. It does not establish that the embedded runtime can be rebuilt or that distribution terms are satisfied.
-- Before changing visibility, review all branches, release drafts, Actions logs and artifacts for private data. Remove expired candidates that should not become public.
+1. Turn on **Keep my email addresses private** and **Block command line pushes that expose my email** in GitHub's email settings. Merges made in the GitHub web UI otherwise use the account's primary email.
+2. Merge the launch changes to main and wait for CI on all three platforms.
+3. Delete any old `v0.1.0` draft release, including the draft built before the launch changes. Its tag target is not on main.
+4. Create the tag on the main commit: `gh api repos/benceHornyak/zepplens/git/refs -f ref=refs/tags/v0.1.0 -f sha=<main sha>`. The Release artifacts workflow builds all three binaries, runs the native smoke checks and creates a new draft. If a release for the tag already exists, the workflow leaves it alone.
+5. Download the draft assets and run `shasum -a 256 -c SHA256SUMS`. Smoke-test the macOS binary. Paste the curated release notes.
+6. Copy `Formula/zepplens.rb` from that run's `homebrew-tap` artifact into the private tap. A local rebuild can have different hashes.
+7. Review all branches, release drafts, Actions logs and artifacts for private data. Delete merged feature branches.
+8. Repository settings: allow squash merges only, turn on automatic branch deletion, turn off Projects, set the homepage to `https://bencehornyak.github.io/zepplens/`, and upload [social.png](../site/social.png) under Settings → General → Social preview.
 
 ## Source and demo launch
 
-After the owner approves public visibility, make the source repository public. Enable private vulnerability reporting in Settings and test the [private form](https://github.com/benceHornyak/zepplens/security/advisories/new). Upload [social.png](../site/social.png) in Settings → General → Social preview.
+After the owner approves public visibility:
 
-Select GitHub Actions under Settings → Pages. Run the Landing page workflow on main. It tests and publishes only `dist/site`. Subsequent pushes to main repeat this process. Verify the [landing page](https://bencehornyak.github.io/zepplens/) and [sample dashboard](https://bencehornyak.github.io/zepplens/demo.html) signed out, then switch the repository homepage and README demo link to those URLs.
+1. Make the source repository public.
+2. Immediately enable private vulnerability reporting (`gh api -X PUT repos/benceHornyak/zepplens/private-vulnerability-reporting`), Dependabot alerts and secret scanning push protection. Test the [private form](https://github.com/benceHornyak/zepplens/security/advisories/new).
+3. Add a ruleset for main that requires a pull request and the three CI checks and blocks force pushes and deletion. Add a tag ruleset that protects `v*`.
+4. Select GitHub Actions under Settings → Pages. Run the Landing page workflow on main with `gh workflow run pages.yml`. Verify the [landing page](https://bencehornyak.github.io/zepplens/) and [demo](https://bencehornyak.github.io/zepplens/demo.html) while signed out.
 
 ## Binary and tap launch
 
-After the distribution review, verify the draft still targets the tested commit, then publish it. Download the public assets anonymously, verify checksums, and compare the two Homebrew archives with the staged formula. Follow the [tap instructions](reference.md#publishing-the-tap). Only advertise installation after a clean install and `brew test` succeed against the published URLs.
+1. Publish the draft release. The tag already exists, so publishing does not start another build.
+2. Make the tap repository public.
+3. While signed out, download the public assets, verify checksums and compare both Homebrew archives with the formula.
+4. Run `brew install bencehornyak/tap/zepplens` and `brew test bencehornyak/tap/zepplens` against the published URLs.
+5. Releases built after the repository is public carry build provenance. From v0.1.1 onward, check `gh attestation verify` on one asset.
+6. Do a final signed-out pass over the README images, links and release page.
+
+The runtime source for each binary release is mirrored and tagged in the maintainer's account. See [runtime sources](runtime.md). When Bun is upgraded, fork or update the mirrors and tag the new revisions before releasing.

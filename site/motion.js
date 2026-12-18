@@ -53,14 +53,22 @@ const commands = document.querySelector("#commands");
 const note = document.querySelector("#platform-note");
 const macNote = note.textContent;
 const copy = document.querySelector("#copy");
-const build = commands.textContent.slice(0, commands.textContent.lastIndexOf("\n") + 1);
+const brew = commands.textContent;
+const download =
+  "https://github.com/benceHornyak/zepplens/releases/latest/download/zepplens-windows-x64.exe";
+const installs = {
+  "darwin-arm64": brew,
+  "linux-x64": brew,
+  "windows-x64.exe": `Invoke-WebRequest ${download} -OutFile zepplens.exe\n.\\zepplens.exe setup --open`,
+};
 function syncPlatform() {
-  const prefix = platform.value.startsWith("windows") ? ".\\" : "./";
-  commands.textContent = `${build}${prefix}zepplens-${platform.value} setup --open`;
+  commands.textContent = installs[platform.value] ?? brew;
   note.textContent =
     platform.value === "darwin-arm64"
       ? macNote
-      : "Experimental build. Live Zepp sign-in is unverified on this platform.";
+      : platform.value === "linux-x64"
+        ? "Experimental. Homebrew on Linux, or download zepplens-linux-x64 from Releases. Live Zepp sign-in is unverified."
+        : "Experimental. Run in PowerShell. Move zepplens.exe to a folder on your PATH to use it anywhere. Live Zepp sign-in is unverified.";
   copy.textContent = "Copy";
 }
 platform.addEventListener("change", syncPlatform);

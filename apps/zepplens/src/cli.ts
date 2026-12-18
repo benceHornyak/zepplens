@@ -60,12 +60,20 @@ export class CliError extends Error {
   }
 }
 
+// Each landing point a newcomer can hit before connecting names the one next step.
+export const noArchiveMessage =
+  "No local archive yet. Run `zepplens setup --open` to connect your Zepp account, then `zepplens sync`.";
+export const notConnectedMessage =
+  "ZeppLens is not connected to a Zepp account yet. Run `zepplens setup --open` to connect, then `zepplens sync`.";
+export const sessionRejectedMessage =
+  "Your Zepp session expired or was rejected. Run `zepplens setup --open` with a fresh HAR, then sync again.";
+
 const help = `ZeppLens — private, local-first Zepp health data
 
 Usage:
-  zepplens setup [--open | --email [--open] | --credential-stdin [--open] | --har <path> | --check]
+  zepplens setup [--open | --credential-stdin [--open] | --har <path> | --check]
   zepplens setup (--har <path> | --check) --encrypted-store
-  zepplens login [--email | --credential-stdin | --har <path> | --check]
+  zepplens login [--credential-stdin | --har <path> | --check]
   zepplens login (--har <path> | --check) --encrypted-store
   zepplens sync [--json] [--encrypted-store] [--backfill-from <YYYY-MM-DD>] [--streams <all|daily|extended|workouts>]
   zepplens status [--json]
@@ -79,7 +87,6 @@ Usage:
   zepplens help
 
 Setup checks the saved session first unless you supply a credential or file.
-Use setup --email --open for experimental US2 sign-in (hidden terminal prompts).
 Use setup --credential-stdin --open to continue directly to guided sync.
 Login opens a temporary loopback page in your system browser by default.
 Use --credential-stdin to pipe one JSON line (accountId, accessToken, regionOrigin)
@@ -145,6 +152,9 @@ const migrationFailureMessages: Partial<Record<DatabaseMigrationErrorCode, strin
 
 /** Returns a user-safe one-line message for a known failure, or undefined for unexpected ones. */
 export function describeCommandFailure(error: unknown): string | undefined {
+  if (error instanceof ZeppSyncError && (error.status === 401 || error.status === 403)) {
+    return sessionRejectedMessage;
+  }
   if (userFacingErrors.some((type) => error instanceof type)) return (error as Error).message;
   if (error instanceof DatabaseSnapshotError) {
     const rollbackPath = (error as { rollbackPath?: unknown }).rollbackPath;
@@ -197,14 +207,14 @@ export function parseLoginArguments(args: readonly string[], command: LoginComma
     command === "setup" &&
     args.length === 2 &&
     args.includes("--open") &&
-    (args.includes("--email") || args.includes("--credential-stdin"))
+    args.includes("--credential-stdin")
   )
     return;
-  if (args.length === 1 && (args[0] === "--credential-stdin" || args[0] === "--email")) return;
+  if (args.length === 1 && args[0] === "--credential-stdin") return;
   if (args.length === 1 && args[0] === "--check") return;
   if (args.length === 2 && args[0] === "--har" && args[1] && !args[1].startsWith("--")) return;
   throw new CliError(
-    `Usage: zepplens ${command} [${command === "setup" ? "--open | --email [--open] | --credential-stdin [--open]" : "--email | --credential-stdin"} | --har <path> | --check]`,
+    `Usage: zepplens ${command} [${command === "setup" ? "--open | --credential-stdin [--open]" : "--credential-stdin"} | --har <path> | --check]`,
   );
 }
 

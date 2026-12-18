@@ -140,6 +140,7 @@ export function ImportsPage({ onWorkouts }: { onWorkouts: () => void }) {
         <input
           ref={picker}
           type="file"
+          aria-label="Choose workout files to import"
           accept=".zip,.csv,.tcx,.gpx,.xml"
           multiple
           hidden

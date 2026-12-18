@@ -20,7 +20,6 @@ export interface RunLoginDependencies {
   complete(candidate: CredentialCandidate, signal: AbortSignal): Promise<AuthMetadata>;
   extractCredential(value: unknown): CredentialCandidate;
   openBrowser(url: string): Promise<void>;
-  emailSignIn(signal: AbortSignal): Promise<CredentialCandidate>;
   readCredential(): Promise<CredentialCandidate>;
   readHar(path: string): Promise<unknown>;
   startHandoff(
@@ -62,13 +61,11 @@ export async function runLoginCommand(
       }
     }
   }
-  if (args[0] === "--har" || args.includes("--credential-stdin") || args.includes("--email")) {
+  if (args[0] === "--har" || args.includes("--credential-stdin")) {
     const harPath = args[0] === "--har" && args[1];
     const candidate = harPath
       ? dependencies.extractCredential(await dependencies.readHar(harPath))
-      : args.includes("--email")
-        ? await dependencies.emailSignIn(commandSignal)
-        : await dependencies.readCredential();
+      : await dependencies.readCredential();
     result = await dependencies.complete(candidate, commandSignal);
     if (harPath || !args.includes("--open")) {
       reportSuccess(result, dependencies.write);

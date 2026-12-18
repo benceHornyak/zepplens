@@ -39,6 +39,17 @@ describe("extractZeppCredentialFromHar", () => {
     ).toBe("12345");
   });
 
+  test("tells the user how to record a usable HAR", () => {
+    for (const value of [{}, { log: { entries: [] } }, "not a har"]) {
+      expect(() => extractZeppCredentialFromHar(value)).toThrow(
+        /no recorded requests\. If you're already signed in, open Developer Tools → Network, turn on Preserve log, reload the Zepp page/,
+      );
+    }
+    expect(() =>
+      extractZeppCredentialFromHar(har("https://watchface.zepp.com/", "fixture-app-token")),
+    ).toThrow(/while signed in\. If you're already signed in, .*reload the Zepp page/);
+  });
+
   test("ignores attacker-controlled lookalike hosts", () => {
     expect(() =>
       extractZeppCredentialFromHar(

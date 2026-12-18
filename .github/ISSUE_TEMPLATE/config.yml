@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security or privacy issue
+    url: https://github.com/benceHornyak/zepplens/security/advisories/new
+    about: Report vulnerabilities and data exposure privately. Never open a public issue for them.
+  - name: Read the documentation
+    url: https://github.com/benceHornyak/zepplens/blob/main/docs/reference.md
+    about: Commands, setup, backups, MCP configuration and known limitations.

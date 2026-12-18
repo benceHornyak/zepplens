@@ -9,6 +9,7 @@ import {
 } from "@zepplens/contracts";
 import type { ReactNode } from "react";
 import { useHistoryRange } from "../components/RangeControl";
+import { ConnectZepp } from "../components/States";
 import { coverageQueryOptions } from "../queries";
 
 export function DataHealth({ status }: { status: HealthStatusContract | undefined }) {
@@ -68,6 +69,7 @@ export function DataHealthView({
         <h1>Data health</h1>
         <p>Fetch, storage, and coverage facts are shown independently.</p>
       </section>
+      {status && !status.lastSync && <ConnectZepp />}
       <section className="panel health-table" aria-label="Data health status">
         {rows.map(([label, value]) => (
           <div key={label}>
