@@ -99,6 +99,30 @@ describe.skipIf(process.platform === "win32")("standard input end-of-file", () =
       closeSync(writer);
     }
   });
+
+  test("an idle open pipe does not busy-poll and exits promptly after dispose", async () => {
+    const modulePath = join(import.meta.dir, "standard-input.ts");
+    const idleScript = [
+      `import { openStandardInput, waitForAbortOrInputEnd } from ${JSON.stringify(modulePath)};`,
+      "using input = openStandardInput();",
+      "const controller = new AbortController();",
+      "setTimeout(() => controller.abort(), 1_000).unref();",
+      "const before = process.cpuUsage();",
+      "await waitForAbortOrInputEnd(controller.signal, input.ended);",
+      "const delta = process.cpuUsage(before);",
+      "console.log(JSON.stringify((delta.user + delta.system) / 1_000));",
+    ].join("\n");
+    const child = Bun.spawn([process.execPath, "-e", idleScript], {
+      stderr: "inherit",
+      stdin: "pipe",
+      stdout: "pipe",
+    });
+
+    expect(await exitWithin(child, exitDeadlineMs)).toBe(0);
+    const cpuMs = Number((await new Response(child.stdout).text()).trim());
+    expect(Number.isFinite(cpuMs)).toBe(true);
+    expect(cpuMs).toBeLessThan(200);
+  });
 });
 
 describe("waitForAbortOrInputEnd", () => {

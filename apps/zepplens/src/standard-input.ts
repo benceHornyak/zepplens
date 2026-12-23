@@ -40,7 +40,9 @@ export interface StandardInput extends Disposable {
 /**
  * Streams fd 0 from a reader thread. Nothing can interrupt a read already blocked in that thread:
  * disposing stops delivery and asks the thread to stop, but it stays parked in the read until
- * input arrives or the process exits. The worker is unref'd, so it never keeps the process alive.
+ * input arrives or the process exits. The worker stays ref'd while active because an unref'd
+ * worker makes Bun 1.4.3's event loop busy-poll when nothing else keeps it alive; it is unref'd
+ * on end, error, and dispose so it never keeps the process alive afterward.
  */
 export function openStandardInput(): StandardInput {
   const ended = Promise.withResolvers<void>();
@@ -50,7 +52,13 @@ export function openStandardInput(): StandardInput {
   stream.once("error", () => ended.resolve());
   const url = URL.createObjectURL(new Blob([readerSource], { type: "text/javascript" }));
   const worker = new Worker(url);
-  worker.unref();
+  let stopped = false;
+  const stopWorker = () => {
+    if (stopped) return;
+    stopped = true;
+    worker.unref();
+    worker.terminate();
+  };
   worker.onmessage = (event: MessageEvent<ReaderMessage>) => {
     URL.revokeObjectURL(url);
     const message = event.data;
@@ -58,20 +66,20 @@ export function openStandardInput(): StandardInput {
       stream.push(Buffer.from(message.chunk));
       return;
     }
-    worker.terminate();
+    stopWorker();
     if ("end" in message) stream.push(null);
     else stream.destroy(new Error(message.error));
   };
   worker.onerror = () => {
     URL.revokeObjectURL(url);
-    worker.terminate();
+    stopWorker();
     stream.destroy(new Error("Standard input could not be read"));
   };
   return {
     ended: ended.promise,
     stream,
     [Symbol.dispose]() {
-      worker.terminate();
+      stopWorker();
       stream.destroy();
     },
   };
