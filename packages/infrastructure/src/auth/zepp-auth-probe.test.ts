@@ -35,7 +35,7 @@ describe("ZeppAuthProbe", () => {
         return Response.json({ data: [] });
       },
       now: () => new Date("2026-09-01T12:00:00.000Z"),
-      userAgent: "zepplens/0.1.0",
+      userAgent: "zepplens/0.1.1",
     });
 
     await probe.verify(credential);
@@ -55,7 +55,7 @@ describe("ZeppAuthProbe", () => {
     expect(call?.init.redirect).toBe("manual");
     const headers = new Headers(call?.init.headers);
     expect(headers.get("apptoken")).toBe("fixture-app-token");
-    expect(headers.get("user-agent")).toBe("zepplens/0.1.0");
+    expect(headers.get("user-agent")).toBe("zepplens/0.1.1");
   });
 
   test("classifies rejection, redirects, and service failures without leaking credentials", async () => {
@@ -67,7 +67,7 @@ describe("ZeppAuthProbe", () => {
       const probe = new ZeppAuthProbe({
         fetch: async () => new Response("fixture body", { status }),
         now: () => new Date(0),
-        userAgent: "zepplens/0.1.0",
+        userAgent: "zepplens/0.1.1",
       });
       try {
         await probe.verify(credential);
@@ -89,7 +89,7 @@ describe("ZeppAuthProbe", () => {
         return Response.json({});
       },
       now: () => new Date(0),
-      userAgent: "zepplens/0.1.0",
+      userAgent: "zepplens/0.1.1",
     });
 
     await expect(probe.verify({ ...credential, accountId: "../other" })).rejects.toThrow(
@@ -103,7 +103,7 @@ describe("ZeppAuthProbe", () => {
     const probe = new ZeppAuthProbe({
       fetch: () => new Promise<Response>(() => {}),
       now: () => new Date(0),
-      userAgent: "zepplens/0.1.0",
+      userAgent: "zepplens/0.1.1",
     });
     const result = probe.verify(credential, controller.signal).then(
       () => "success",

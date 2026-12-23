@@ -127,7 +127,7 @@ describe("runCli", () => {
 
     output.length = 0;
     expect(await runCli(["--version"], dependencies)).toBe(0);
-    expect(output).toEqual(["zepplens 0.1.0"]);
+    expect(output).toEqual(["zepplens 0.1.1"]);
 
     output.length = 0;
     expect(await runCli(["unknown"], dependencies)).toBe(2);
