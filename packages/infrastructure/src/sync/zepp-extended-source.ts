@@ -17,7 +17,7 @@ import { ZeppSyncError } from "./zepp-sync-error";
 const day = 86400000;
 type Field = {
   key: string;
-  field: string;
+  field?: string;
   /** Ordered alias keys when an endpoint splits or renames one measurement (e.g. VO2_MAX). */
   fields?: readonly string[];
   /** Treat 0 as an unmeasured sentinel rather than an observed value (e.g. VO2_MAX walking=0). */
@@ -71,7 +71,10 @@ const streams: readonly StreamSpec[] = [
     name: "charge",
     event: "Charge",
     sub: "real_data",
-    fields: [{ key: "recovery_time_hours", field: "recoveryTime", unit: "h" }],
+    fields: [
+      { key: "recovery_time_hours", field: "recoveryTime", unit: "h" },
+      { key: "body_charge", unit: "score" },
+    ],
   },
 ];
 
@@ -219,50 +222,73 @@ export class ZeppExtendedSource implements SyncDataSource {
     const path = stream.statistic
       ? `/v2/watch/users/${this.credentials.accountId}/WatchSportStatistics/${stream.statistic}`
       : "/v2/users/me/events";
-    const rows = await this.#metricRows(path, stream, start, end, signal);
     const metrics: MetricObservation[] = [];
-    if (rows)
-      for (const row of rows) {
-        const timestamp = stream.statistic ? dayTimestamp(row.dayId) : epoch(row.timestamp);
-        if (timestamp < start - day || timestamp > end)
-          throw new ZeppSyncError("Out-of-range metric timestamp");
-        let value = stream.statistic ? row : row.value;
-        if (typeof value === "string") {
-          try {
-            value = JSON.parse(value);
-          } catch {
-            throw new ZeppSyncError("Metric value shape is invalid");
+    let sawBodyCharge = false;
+    let sawRecoveryTime = false;
+    const available = await this.#collectMetricPages(
+      path,
+      stream,
+      start,
+      end,
+      (rows) => {
+        for (const row of rows) {
+          const timestamp = stream.statistic ? dayTimestamp(row.dayId) : epoch(row.timestamp);
+          if (timestamp < start - day || timestamp > end)
+            throw new ZeppSyncError("Out-of-range metric timestamp");
+          let value = stream.statistic ? row : row.value;
+          if (typeof value === "string") {
+            try {
+              value = JSON.parse(value);
+            } catch {
+              throw new ZeppSyncError("Metric value shape is invalid");
+            }
           }
-        }
-        if (!record(value)) throw new ZeppSyncError("Metric value shape is invalid");
-        let recognized = false;
-        for (const field of stream.fields) {
-          const candidates = field.fields ?? [field.field];
-          let chosen: number | undefined;
-          for (const name of candidates) {
-            if (value[name] === undefined) continue;
-            const v = number(value[name]);
-            if (v === undefined || v < 0) throw new ZeppSyncError("Metric value is invalid");
+          if (!record(value)) throw new ZeppSyncError("Metric value shape is invalid");
+          let recognized = false;
+          for (const field of stream.fields) {
+            const candidates = field.fields ?? (field.field ? [field.field] : []);
+            let chosen: number | undefined;
+            for (const name of candidates) {
+              if (value[name] === undefined) continue;
+              const v = number(value[name]);
+              if (v === undefined || v < 0) throw new ZeppSyncError("Metric value is invalid");
+              recognized = true;
+              if (chosen === undefined && (!field.zeroAsMissing || v > 0)) chosen = v;
+            }
+            if (chosen === undefined) continue;
+            // Unverified units must not be inferred from a field name.
+            if (stream.name === "weight" && value.unit !== "kg")
+              throw new ZeppSyncError("Body-weight unit is unverified");
+            if (stream.name === "charge" && value.unit !== "h")
+              throw new ZeppSyncError("Recovery-time unit is unverified");
+            if (stream.name === "charge" && field.key === "recovery_time_hours")
+              sawRecoveryTime = true;
+            metrics.push({
+              metricKey: field.key,
+              observedAt: new Date(timestamp).toISOString(),
+              unit: field.unit,
+              value: { state: "observed", value: chosen },
+              rawRecordIndex: 0,
+            });
+          }
+          if (stream.name === "charge" && value.samples !== undefined) {
+            sawBodyCharge = true;
             recognized = true;
-            if (chosen === undefined && (!field.zeroAsMissing || v > 0)) chosen = v;
+            parseBodyChargeSamples(value, start, end, metrics);
           }
-          if (chosen === undefined) continue;
-          // Unverified units must not be inferred from a field name.
-          if (stream.name === "weight" && value.unit !== "kg")
-            throw new ZeppSyncError("Body-weight unit is unverified");
-          if (stream.name === "charge" && value.unit !== "h")
-            throw new ZeppSyncError("Recovery-time unit is unverified");
-          metrics.push({
-            metricKey: field.key,
-            observedAt: new Date(timestamp).toISOString(),
-            unit: field.unit,
-            value: { state: "observed", value: chosen },
-            rawRecordIndex: 0,
-          });
+          if (!recognized)
+            throw new ZeppSyncError("Metric response shape has no recognized measurements");
         }
-        if (!recognized)
-          throw new ZeppSyncError("Metric response shape has no recognized measurements");
-      }
+      },
+      signal,
+    );
+    const unsupportedFields = new Set<string>();
+    if (!available) {
+      for (const field of stream.fields) unsupportedFields.add(field.key);
+    } else if (stream.name === "charge") {
+      if (sawBodyCharge && !sawRecoveryTime) unsupportedFields.add("recovery_time_hours");
+      if (sawRecoveryTime && !sawBodyCharge) unsupportedFields.add("body_charge");
+    }
     return this.#batch(
       path.replace(this.credentials.accountId, "{account}"),
       scope,
@@ -270,24 +296,27 @@ export class ZeppExtendedSource implements SyncDataSource {
       start,
       end,
       stream.fields,
-      rows === null,
+      unsupportedFields,
       metrics,
       backfill,
     );
   }
-  async #metricRows(
+  async #collectMetricPages(
     path: string,
     stream: (typeof streams)[number],
     start: number,
     end: number,
+    onRows: (rows: Record<string, unknown>[]) => void,
     signal?: AbortSignal,
     depth = 0,
-  ): Promise<Record<string, unknown>[] | null> {
+  ): Promise<boolean> {
     const limit = stream.statistic ? 900 : 2000;
+    const startDay = new Date(start).toISOString().slice(0, 10);
+    const endDay = new Date(end).toISOString().slice(0, 10);
     const params: Record<string, string> = stream.statistic
       ? {
-          startDay: new Date(start).toISOString().slice(0, 10),
-          endDay: new Date(end).toISOString().slice(0, 10),
+          startDay,
+          endDay,
           limit: String(limit),
           isReverse: "false",
         }
@@ -299,20 +328,64 @@ export class ZeppExtendedSource implements SyncDataSource {
           limit: String(limit),
           reverse: "0",
         };
-    const payload = await this.#client.get(path, params, signal);
-    if (!payload) return null;
+    const splitPoint = (): number | undefined => {
+      if (depth >= 16) return undefined;
+      if (stream.statistic) {
+        if (startDay >= endDay) return undefined;
+        const startMidnight = dayTimestamp(startDay);
+        const spanDays = Math.round((dayTimestamp(endDay) - startMidnight) / day);
+        return startMidnight + Math.ceil(spanDays / 2) * day;
+      }
+      if (end - start <= day) return undefined;
+      const dayMid = Math.floor((start + end) / 2 / day) * day;
+      return dayMid > start ? dayMid : start + day;
+    };
+    const bisect = async (middle: number): Promise<boolean> => {
+      const left = await this.#collectMetricPages(
+        path,
+        stream,
+        start,
+        middle - 1,
+        onRows,
+        signal,
+        depth + 1,
+      );
+      const right = await this.#collectMetricPages(
+        path,
+        stream,
+        middle,
+        end,
+        onRows,
+        signal,
+        depth + 1,
+      );
+      if (!left || !right) throw new ZeppSyncError("Metric availability changed during pagination");
+      return true;
+    };
+    let payload: Record<string, unknown> | null;
+    try {
+      payload = await this.#client.get(path, params, signal);
+    } catch (error) {
+      // Multi-day event/statistic windows (such as 90-day Body Charge backfill chunks) can
+      // exceed the per-response size cap; bisect across smaller windows before failing closed.
+      if (error instanceof ZeppSyncError && error.code === "response_too_large") {
+        const middle = splitPoint();
+        if (middle !== undefined) return await bisect(middle);
+      }
+      throw error;
+    }
+    if (!payload) return false;
     if (!Array.isArray(payload.items) || !payload.items.every(record))
       throw new ZeppSyncError("Metric response shape is invalid");
     if (payload.items.length >= limit || (number(payload.next) ?? 0) > 0) {
-      if (depth >= 16 || end - start <= day)
+      const middle = splitPoint();
+      if (middle === undefined)
         throw new ZeppSyncError("Metric pagination limit reached without complete coverage");
-      const middle = Math.floor((start + end) / 2 / day) * day;
-      const left = await this.#metricRows(path, stream, start, middle - 1, signal, depth + 1);
-      const right = await this.#metricRows(path, stream, middle, end, signal, depth + 1);
-      if (!left || !right) throw new ZeppSyncError("Metric availability changed during pagination");
-      return [...left, ...right];
+      return await bisect(middle);
     }
-    return payload.items;
+    // Normalize each completed page immediately so large raw payloads are not retained across splits.
+    onRows(payload.items);
+    return true;
   }
   #batch(
     endpoint: string,
@@ -321,25 +394,27 @@ export class ZeppExtendedSource implements SyncDataSource {
     start: number,
     end: number,
     fields: readonly { key: string; unit: string }[],
-    unsupported: boolean,
+    unsupportedFields: ReadonlySet<string>,
     metrics: MetricObservation[],
     backfill: boolean,
   ): SyncBatch {
     const startAt = new Date(start).toISOString(),
       endAt = new Date(end).toISOString();
+    const allUnsupported = fields.every(({ key }) => unsupportedFields.has(key));
+    const unsupportedMarkers: MetricObservation[] = fields
+      .filter(({ key }) => unsupportedFields.has(key))
+      .map(({ key, unit }) => ({
+        metricKey: key,
+        observedAt: startAt,
+        // The declared unit keeps the marker on the same identity as a later observed point.
+        unit,
+        value: { state: "missing", reason: "unsupported" },
+      }));
     return {
       ...(cursorScope === scope ? {} : { coverageScope: scope }),
       cursor: { endpoint, sourceScope: cursorScope, value: backfill ? startAt : endAt },
-      metrics: unsupported
-        ? fields.map(({ key, unit }) => ({
-            metricKey: key,
-            observedAt: startAt,
-            // The declared unit keeps the marker on the same identity as a later observed point.
-            unit,
-            value: { state: "missing", reason: "unsupported" },
-          }))
-        : metrics,
-      rawRecords: unsupported
+      metrics: allUnsupported ? unsupportedMarkers : [...metrics, ...unsupportedMarkers],
+      rawRecords: allUnsupported
         ? []
         : [
             {
@@ -358,7 +433,7 @@ export class ZeppExtendedSource implements SyncDataSource {
         metricKey,
         startAt,
         endAt,
-        state: unsupported
+        state: unsupportedFields.has(metricKey)
           ? "not_fetched"
           : metrics.some((m) => m.metricKey === metricKey)
             ? "fetched_present"
@@ -487,7 +562,7 @@ export class ZeppExtendedSource implements SyncDataSource {
       start,
       end,
       [{ key: "workouts", unit: "unknown" }],
-      unsupported,
+      new Set(unsupported ? ["workouts"] : []),
       [],
       backfill,
     );
@@ -513,6 +588,49 @@ function backfillEnd(cursors: readonly SyncCursor[], scope: string, defaultEnd: 
   if (!Number.isFinite(time) || time > defaultEnd + day)
     throw new ZeppSyncError("Invalid stream cursor");
   return Math.min(time, defaultEnd);
+}
+
+// Body Charge (`Charge/real_data`) emits per-minute samples offset in milliseconds from
+// `startTime`; `total === 255` is Zepp's uncomputed sentinel (including pre-pairing
+// app-generated curves) and is omitted rather than stored as an observation.
+function parseBodyChargeSamples(
+  value: Record<string, unknown>,
+  rangeStart: number,
+  rangeEnd: number,
+  metrics: MetricObservation[],
+): void {
+  const samples = value.samples;
+  if (!Array.isArray(samples) || samples.length > 2000)
+    throw new ZeppSyncError("Metric value shape is invalid");
+  const startTime = epoch(value.startTime);
+  if (startTime < rangeStart - day || startTime > rangeEnd)
+    throw new ZeppSyncError("Out-of-range metric timestamp");
+  for (const sample of samples) {
+    if (!record(sample)) throw new ZeppSyncError("Metric value shape is invalid");
+    const offset = number(sample.s);
+    if (
+      offset === undefined ||
+      !Number.isSafeInteger(offset) ||
+      offset < 0 ||
+      offset >= 25 * 3_600_000
+    )
+      throw new ZeppSyncError("Metric value is invalid");
+    if (sample.total === undefined || sample.total === null) continue;
+    const total = number(sample.total);
+    if (total === 255) continue;
+    if (total === undefined || total < 0 || total > 100)
+      throw new ZeppSyncError("Metric value is invalid");
+    const sampleAt = startTime + offset;
+    if (sampleAt < rangeStart - day || sampleAt > rangeEnd + day)
+      throw new ZeppSyncError("Out-of-range metric timestamp");
+    metrics.push({
+      metricKey: "body_charge",
+      observedAt: new Date(sampleAt).toISOString(),
+      unit: "score",
+      value: { state: "observed", value: total },
+      rawRecordIndex: 0,
+    });
+  }
 }
 
 // Delta-value wire semantics researched from ZeppBridge. No time interpolation or routes.

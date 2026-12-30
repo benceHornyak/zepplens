@@ -18,6 +18,7 @@ export const metricLabels: Record<string, { label: string; unit: string }> = {
   body_weight_kg: { label: "Body weight", unit: "kg" },
   vo2_max: { label: "VO₂ max", unit: "ml/kg/min" },
   recovery_time_hours: { label: "Recovery time", unit: "hours" },
+  body_charge: { label: "Body charge", unit: "score" },
   sleep_deep_minutes: { label: "Sleep deep", unit: "min" },
   sleep_light_minutes: { label: "Sleep light", unit: "min" },
   sleep_awake_minutes: { label: "Sleep awake", unit: "min" },

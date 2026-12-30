@@ -70,6 +70,7 @@ export const healthMetricKeys = [
   "vo2_max",
   "body_weight_kg",
   "recovery_time_hours",
+  "body_charge",
 ] as const;
 
 /** `loopback` binds 127.0.0.1 only; `lan` listens on every interface (`serve --host 0.0.0.0`). */

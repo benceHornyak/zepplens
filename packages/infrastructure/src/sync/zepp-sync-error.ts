@@ -1,7 +1,10 @@
+export type ZeppSyncErrorCode = "response_too_large";
+
 export class ZeppSyncError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    readonly code?: ZeppSyncErrorCode,
   ) {
     super(message);
     this.name = "ZeppSyncError";

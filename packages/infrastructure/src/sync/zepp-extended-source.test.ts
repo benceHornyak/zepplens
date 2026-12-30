@@ -1,9 +1,13 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
+import { SyncHealthData } from "@zepplens/application";
 import { applyMigrations } from "../database/migrations";
 import { SqliteHealthQuery } from "../database/sqlite-health-query";
 import { SqliteSyncRepository } from "../database/sqlite-sync-repository";
+import { combineSyncSources } from "./combined-source";
+import { ZeppBandDataSource } from "./zepp-band-data-source";
 import { ZeppExtendedSource } from "./zepp-extended-source";
+import { ZeppSyncError } from "./zepp-sync-error";
 
 const credentials = {
   accountId: "123",
@@ -207,6 +211,7 @@ test("unsupported streams mark missing rows with each metric's declared unit", a
     ["resting_heart_rate", "bpm"],
     ["hrv_ms", "ms"],
     ["recovery_time_hours", "h"],
+    ["body_charge", "score"],
   ]);
 });
 
@@ -561,4 +566,600 @@ test("backfill rejects a future start date", async () => {
     for await (const _ of source.fetch({ cursors: [] })) {
     }
   }).toThrow("future");
+});
+
+test("Body Charge payload on Charge/real_data decodes valid totals, skips 255 sentinels, marks recovery_time_hours unsupported, and lets workouts and daily data sync", async () => {
+  using db = new Database(":memory:");
+  applyMigrations(db);
+  const summary = btoa(
+    JSON.stringify({
+      stp: { cal: 310, dis: 6_400, ttl: 8_200 },
+    }),
+  );
+  const day1 = Date.parse("2026-09-02T00:00:00.000Z");
+  const day2 = Date.parse("2026-09-03T00:00:00.000Z");
+  const fetcher = async (request: Request) => {
+    const u = new URL(request.url);
+    if (u.searchParams.get("eventType") === "Charge") {
+      return Response.json({
+        items: [
+          // Pre-pairing / unworn day: only 255 sentinels with model physical/mental values.
+          {
+            userId: "123",
+            eventType: "Charge",
+            subType: "real_data",
+            timestamp: day1,
+            value: {
+              deviceSource: "1440,2",
+              deviceType: "1440,2",
+              deviceId: "1440,app",
+              startTime: day1,
+              timeZone: "1440,Europe/Berlin",
+              samples: [
+                {
+                  s: 0,
+                  mental: 79.95,
+                  physical: 79.95,
+                  total: 255,
+                  jsonExtra: '{"fusionStatus":0}',
+                },
+              ],
+            },
+          },
+          // Paired day: 255 sentinel before wake, then real observed scores including 0.
+          {
+            userId: "123",
+            eventType: "Charge",
+            subType: "real_data",
+            timestamp: day2,
+            value: {
+              deviceSource: "1440,2",
+              deviceType: "1440,2",
+              deviceId: "private-device-id",
+              startTime: day2,
+              timeZone: "1440,Europe/Berlin",
+              samples: [
+                {
+                  s: 0,
+                  mental: 80.7,
+                  physical: 82.6,
+                  total: 255,
+                  jsonExtra: '{"fusionStatus":0}',
+                },
+                {
+                  s: 14_100_000,
+                  mental: 85.2,
+                  physical: 86.4,
+                  total: 86,
+                  jsonExtra: '{"fusionStatus":0}',
+                },
+                {
+                  s: 14_160_000,
+                  mental: 0,
+                  physical: 0,
+                  total: 0,
+                  jsonExtra: '{"fusionStatus":0}',
+                },
+                {
+                  s: 86_340_000,
+                  mental: 66.7,
+                  physical: 69.2,
+                  total: 68,
+                  jsonExtra: '{"fusionStatus":0}',
+                },
+              ],
+            },
+          },
+        ],
+        next: 0,
+      });
+    }
+    if (u.pathname.endsWith("history.json")) {
+      return Response.json({
+        code: 1,
+        data: {
+          next: -1,
+          summary: [
+            {
+              trackid: "1788436800",
+              source: "run.gps",
+              type: 1,
+              run_time: "1800",
+              end_time: "1788438600",
+              dis: "5000",
+              calorie: "350",
+              avg_heart_rate: "150",
+            },
+          ],
+        },
+      });
+    }
+    if (u.pathname.endsWith("detail.json")) {
+      return Response.json({
+        code: 1,
+        data: {
+          trackid: 1788436800,
+          source: "run.gps",
+          heart_rate: "0,150;1,4",
+        },
+      });
+    }
+    if (u.pathname.endsWith("band_data.json")) {
+      const date = u.searchParams.get("from_date") ?? "";
+      return Response.json({
+        data: [
+          {
+            date_time: date,
+            summary: date === "2026-09-03" ? summary : btoa("{}"),
+          },
+        ],
+      });
+    }
+    return Response.json({ items: [], next: 0 });
+  };
+
+  const committed: number[] = [];
+  const source = combineSyncSources(
+    new ZeppExtendedSource(credentials, { now, fetch: fetcher }),
+    new ZeppBandDataSource(credentials, { now, fetch: fetcher, timeZone: "UTC" }),
+  );
+  const result = await new SyncHealthData(source, new SqliteSyncRepository(db), {
+    createRunId: () => "full-sync-charge",
+    now,
+  }).execute(undefined, (count) => committed.push(count));
+
+  expect(result.status).toBe("succeeded");
+  // 5 extended metric streams + 1 workouts batch + 30 daily band batches
+  expect(result.batchesCommitted).toBe(36);
+  expect(committed.at(-1)).toBe(36);
+
+  const query = new SqliteHealthQuery(db);
+  expect(query.status().lastSync?.status).toBe("succeeded");
+  expect(
+    query.metricSeries({
+      metricKey: "body_charge",
+      startAt: "2026-08-01T00:00:00.000Z",
+      endAt: "2026-09-05T00:00:00.000Z",
+      limit: 10,
+    }),
+  ).toEqual([
+    {
+      metricKey: "body_charge",
+      observedAt: "2026-09-03T03:55:00.000Z",
+      unit: "score",
+      value: { state: "observed", value: 86 },
+    },
+    {
+      metricKey: "body_charge",
+      observedAt: "2026-09-03T03:56:00.000Z",
+      unit: "score",
+      value: { state: "observed", value: 0 },
+    },
+    {
+      metricKey: "body_charge",
+      observedAt: "2026-09-03T23:59:00.000Z",
+      unit: "score",
+      value: { state: "observed", value: 68 },
+    },
+  ]);
+  expect(
+    query.coverage({
+      metricKey: "body_charge",
+      startAt: "2026-08-01T00:00:00.000Z",
+      endAt: "2026-09-05T00:00:00.000Z",
+      limit: 10,
+    }),
+  ).toEqual([
+    {
+      metricKey: "body_charge",
+      sourceScope: "extended:charge",
+      startAt: "2026-08-05T00:00:00.000Z",
+      endAt: "2026-09-04T12:00:00.000Z",
+      state: "fetched_present",
+    },
+  ]);
+  expect(
+    query.metricSeries({
+      metricKey: "recovery_time_hours",
+      startAt: "2026-08-01T00:00:00.000Z",
+      endAt: "2026-09-05T00:00:00.000Z",
+      limit: 10,
+    }),
+  ).toEqual([
+    {
+      metricKey: "recovery_time_hours",
+      observedAt: "2026-08-05T00:00:00.000Z",
+      unit: "h",
+      value: { state: "missing", reason: "unsupported" },
+    },
+  ]);
+  expect(
+    query.coverage({
+      metricKey: "recovery_time_hours",
+      startAt: "2026-08-01T00:00:00.000Z",
+      endAt: "2026-09-05T00:00:00.000Z",
+      limit: 10,
+    }),
+  ).toEqual([
+    {
+      metricKey: "recovery_time_hours",
+      sourceScope: "extended:charge",
+      startAt: "2026-08-05T00:00:00.000Z",
+      endAt: "2026-09-04T12:00:00.000Z",
+      state: "not_fetched",
+    },
+  ]);
+  // Raw provenance keeps normalized observed measurements only (no device IDs or 255 sentinels).
+  const chargeRaw = db
+    .query<{ payload_json: string }, []>(
+      "SELECT payload_json FROM raw_records WHERE source_scope = 'extended:charge'",
+    )
+    .all();
+  expect(chargeRaw).toHaveLength(1);
+  expect(chargeRaw[0]?.payload_json).not.toContain("private-device-id");
+  expect(chargeRaw[0]?.payload_json).not.toContain("fusionStatus");
+  expect(chargeRaw[0]?.payload_json).not.toContain("255");
+  // Workouts and daily data synced cleanly after Charge/real_data.
+  const workouts = query.workouts({
+    startAt: "2026-08-05T00:00:00.000Z",
+    endAt: "2026-09-04T12:00:00.000Z",
+    limit: 10,
+  });
+  expect(workouts.state).toBe("fetched_present");
+  expect(workouts.items).toHaveLength(1);
+  expect(
+    query.metricSeries({
+      metricKey: "steps",
+      startAt: "2026-09-03T00:00:00.000Z",
+      endAt: "2026-09-04T00:00:00.000Z",
+      limit: 10,
+    }),
+  ).toEqual([
+    {
+      metricKey: "steps",
+      observedAt: "2026-09-03T00:00:00.000Z",
+      unit: "count",
+      value: { state: "observed", value: 8200 },
+    },
+  ]);
+});
+
+test("Charge/real_data handles sentinel-only Body Charge, mixed records, and fails closed on invalid samples, unverified units, or unknown shapes", async () => {
+  const makeChargeSource = (items: unknown[]) =>
+    new ZeppExtendedSource(credentials, {
+      now,
+      fetch: async (request) => {
+        const u = new URL(request.url);
+        if (u.searchParams.get("eventType") === "Charge") {
+          return Response.json({ items, next: 0 });
+        }
+        return Response.json(
+          u.pathname.endsWith("history.json")
+            ? { code: 1, data: { summary: [], next: -1 } }
+            : { items: [], next: 0 },
+        );
+      },
+    });
+
+  // Sentinel-only Body Charge (e.g. pre-pairing model curve): body_charge is fetched_empty, recovery_time_hours is unsupported.
+  const sentinelBatches = [];
+  for await (const batch of makeChargeSource([
+    {
+      timestamp: Date.parse("2026-09-03T00:00:00.000Z"),
+      value: {
+        startTime: Date.parse("2026-09-03T00:00:00.000Z"),
+        samples: [{ s: 0, physical: 80, mental: 80, total: 255 }],
+      },
+    },
+  ]).fetch({ cursors: [] })) {
+    sentinelBatches.push(batch);
+  }
+  const sentinelCharge = sentinelBatches.find((b) => b.cursor.sourceScope === "extended:charge");
+  expect(sentinelCharge?.coverage.map((c) => [c.metricKey, c.state])).toEqual([
+    ["recovery_time_hours", "not_fetched"],
+    ["body_charge", "fetched_empty"],
+  ]);
+  expect(sentinelCharge?.metrics).toEqual([
+    {
+      metricKey: "recovery_time_hours",
+      observedAt: "2026-08-05T00:00:00.000Z",
+      unit: "h",
+      value: { state: "missing", reason: "unsupported" },
+    },
+  ]);
+
+  // Mixed Charge batch: observed recoveryTime (with explicit unit "h") + Body Charge samples.
+  const batches = [];
+  for await (const batch of makeChargeSource([
+    {
+      timestamp: Date.parse("2026-09-02T00:00:00.000Z"),
+      value: { recoveryTime: 18, unit: "h" },
+    },
+    {
+      timestamp: Date.parse("2026-09-03T00:00:00.000Z"),
+      value: {
+        deviceId: "private-device-id",
+        startTime: Date.parse("2026-09-03T00:00:00.000Z"),
+        timeZone: "1440,Europe/Berlin",
+        samples: [
+          { s: 0, physical: 80, mental: 80, total: 255 },
+          { s: 60_000, physical: 74, mental: 74, total: 74 },
+        ],
+      },
+    },
+  ]).fetch({ cursors: [] })) {
+    batches.push(batch);
+  }
+  const charge = batches.find((b) => b.cursor.sourceScope === "extended:charge");
+  expect(charge?.coverage.map((c) => [c.metricKey, c.state])).toEqual([
+    ["recovery_time_hours", "fetched_present"],
+    ["body_charge", "fetched_present"],
+  ]);
+  expect(charge?.metrics).toEqual([
+    {
+      metricKey: "recovery_time_hours",
+      observedAt: "2026-09-02T00:00:00.000Z",
+      unit: "h",
+      value: { state: "observed", value: 18 },
+      rawRecordIndex: 0,
+    },
+    {
+      metricKey: "body_charge",
+      observedAt: "2026-09-03T00:01:00.000Z",
+      unit: "score",
+      value: { state: "observed", value: 74 },
+      rawRecordIndex: 0,
+    },
+  ]);
+  expect(charge?.rawRecords).toHaveLength(1);
+  expect(charge?.rawRecords[0]?.payloadJson).not.toContain("private-device-id");
+  expect(charge?.rawRecords[0]?.payloadJson).not.toContain("samples");
+
+  // Unverified recovery-time unit still fails closed.
+  await expect(async () => {
+    for await (const _ of makeChargeSource([
+      { timestamp: Date.parse("2026-09-02T00:00:00.000Z"), value: { recoveryTime: 18 } },
+    ]).fetch({ cursors: [] })) {
+    }
+  }).toThrow("Recovery-time unit is unverified");
+
+  // Out-of-bounds Body Charge total or offset fails closed.
+  await expect(async () => {
+    for await (const _ of makeChargeSource([
+      {
+        timestamp: Date.parse("2026-09-02T00:00:00.000Z"),
+        value: {
+          startTime: Date.parse("2026-09-02T00:00:00.000Z"),
+          samples: [{ s: 0, total: 101 }],
+        },
+      },
+    ]).fetch({ cursors: [] })) {
+    }
+  }).toThrow("Metric value is invalid");
+  await expect(async () => {
+    for await (const _ of makeChargeSource([
+      {
+        timestamp: Date.parse("2026-09-02T00:00:00.000Z"),
+        value: {
+          startTime: Date.parse("2026-09-02T00:00:00.000Z"),
+          samples: [{ s: -60_000, total: 70 }],
+        },
+      },
+    ]).fetch({ cursors: [] })) {
+    }
+  }).toThrow("Metric value is invalid");
+
+  // Unknown Charge shape (neither recoveryTime nor Body Charge samples) still fails closed.
+  await expect(async () => {
+    for await (const _ of makeChargeSource([
+      { timestamp: Date.parse("2026-09-02T00:00:00.000Z"), value: { somethingElse: 1 } },
+    ]).fetch({ cursors: [] })) {
+    }
+  }).toThrow("no recognized measurements");
+});
+
+test("bisects oversized multi-day Charge/real_data backfill chunks cleanly, advances progress, and fails closed on oversized single-day responses", async () => {
+  using db = new Database(":memory:");
+  applyMigrations(db);
+  const completedChargeWindows: [number, number][] = [];
+  let chargeRequests = 0;
+  const makeBackfillSource = () =>
+    new ZeppExtendedSource(credentials, {
+      now,
+      backfillFrom: "2026-06-15",
+      backfillChunkDays: 90,
+      fetch: async (request) => {
+        const u = new URL(request.url);
+        if (u.searchParams.get("eventType") === "Charge") {
+          chargeRequests += 1;
+          const from = Number(u.searchParams.get("from"));
+          const to = Number(u.searchParams.get("to"));
+          const spanDays = (to - from) / 86_400_000;
+          if (spanDays > 45) {
+            return new Response("{}", {
+              headers: { "content-length": String(17 * 1024 * 1024) },
+            });
+          }
+          completedChargeWindows.push([from, to]);
+          const dayStart = Math.floor(to / 86_400_000) * 86_400_000;
+          return Response.json({
+            items: [
+              {
+                eventType: "Charge",
+                subType: "real_data",
+                timestamp: dayStart,
+                value: {
+                  startTime: dayStart,
+                  timeZone: "1440,Europe/Berlin",
+                  samples: [{ s: 0, physical: 80, mental: 80, total: 77 }],
+                },
+              },
+            ],
+            next: 0,
+          });
+        }
+        return Response.json(
+          u.pathname.endsWith("history.json")
+            ? { code: 1, data: { summary: [], next: -1 } }
+            : { items: [], next: 0 },
+        );
+      },
+    });
+
+  await syncInto(db, makeBackfillSource(), "backfill-charge-1");
+  // The 81-day chunk exceeded 16 MiB and split into exact contiguous sub-windows covering the full chunk.
+  expect(completedChargeWindows).toHaveLength(2);
+  const [first, second] = completedChargeWindows;
+  expect(first).toBeDefined();
+  expect(second).toBeDefined();
+  expect(first?.[0]).toBe(Date.parse("2026-06-15T00:00:00.000Z"));
+  expect((first?.[1] ?? 0) + 1).toBe(second?.[0] ?? -1);
+  expect(second?.[1]).toBe(Date.parse("2026-09-04T12:00:00.000Z"));
+
+  const query = new SqliteHealthQuery(db);
+  expect(
+    query.metricSeries({
+      metricKey: "body_charge",
+      startAt: "2026-06-01T00:00:00.000Z",
+      endAt: "2026-09-05T00:00:00.000Z",
+      limit: 10,
+    }),
+  ).toHaveLength(2);
+  expect(
+    query.coverage({
+      metricKey: "body_charge",
+      startAt: "2026-06-01T00:00:00.000Z",
+      endAt: "2026-09-05T00:00:00.000Z",
+      limit: 10,
+    }),
+  ).toEqual([
+    {
+      metricKey: "body_charge",
+      sourceScope: "extended:charge",
+      startAt: "2026-06-15T00:00:00.000Z",
+      endAt: "2026-09-04T12:00:00.000Z",
+      state: "fetched_present",
+    },
+  ]);
+  expect(
+    query.coverage({
+      metricKey: "recovery_time_hours",
+      startAt: "2026-06-01T00:00:00.000Z",
+      endAt: "2026-09-05T00:00:00.000Z",
+      limit: 10,
+    }),
+  ).toEqual([
+    {
+      metricKey: "recovery_time_hours",
+      sourceScope: "extended:charge",
+      startAt: "2026-06-15T00:00:00.000Z",
+      endAt: "2026-09-04T12:00:00.000Z",
+      state: "not_fetched",
+    },
+  ]);
+
+  // Repeating backfill over the same range makes zero Charge requests because progress advanced.
+  const requestsBeforeRepeat = chargeRequests;
+  await syncInto(db, makeBackfillSource(), "backfill-charge-2");
+  expect(chargeRequests).toBe(requestsBeforeRepeat);
+
+  // Single-day oversized response still fails closed with typed response_too_large code.
+  const singleDayOversized = new ZeppExtendedSource(credentials, {
+    now,
+    backfillFrom: "2026-09-04",
+    backfillChunkDays: 1,
+    includeWorkouts: false,
+    fetch: async (request) => {
+      const u = new URL(request.url);
+      if (u.searchParams.get("eventType") === "Charge") {
+        return new Response("{}", {
+          headers: { "content-length": String(17 * 1024 * 1024) },
+        });
+      }
+      return Response.json({ items: [], next: 0 });
+    },
+  });
+  let caught: unknown;
+  try {
+    for await (const _ of singleDayOversized.fetch({ cursors: [] })) {
+    }
+  } catch (error) {
+    caught = error;
+  }
+  expect(caught).toBeInstanceOf(ZeppSyncError);
+  expect((caught as ZeppSyncError).code).toBe("response_too_large");
+});
+
+test("bisects non-midnight two-day statistic windows on both positive next and oversized responses", async () => {
+  const nonMidnightNow = () => new Date("2026-09-04T06:00:00.000Z");
+  const loadDays: [string, string][] = [];
+  const vo2Days: [string, string][] = [];
+  const source = new ZeppExtendedSource(credentials, {
+    now: nonMidnightNow,
+    backfillFrom: "2026-09-03",
+    backfillChunkDays: 1,
+    includeWorkouts: false,
+    fetch: async (request) => {
+      const u = new URL(request.url);
+      const startDay = u.searchParams.get("startDay") ?? "";
+      const endDay = u.searchParams.get("endDay") ?? "";
+      if (u.pathname.endsWith("SPORT_LOAD")) {
+        loadDays.push([startDay, endDay]);
+        if (startDay !== endDay) {
+          return Response.json({ items: [], next: 1 });
+        }
+        return Response.json({
+          items: [{ dayId: startDay, currnetDayTrainLoad: startDay === "2026-09-03" ? 42 : 55 }],
+          next: 0,
+        });
+      }
+      if (u.pathname.endsWith("VO2_MAX")) {
+        vo2Days.push([startDay, endDay]);
+        if (startDay !== endDay) {
+          return new Response("{}", {
+            headers: { "content-length": String(17 * 1024 * 1024) },
+          });
+        }
+        return Response.json({
+          items: [{ dayId: startDay, vo2_max_run: startDay === "2026-09-03" ? 50 : 51 }],
+          next: 0,
+        });
+      }
+      return Response.json({ items: [], next: 0 });
+    },
+  });
+
+  // 1-day chunk ending at 2026-09-04T06:00Z starts at 2026-09-03T06:00Z (exact 24h across 2 calendar days).
+  const batches = [];
+  for await (const batch of source.fetch({ cursors: [] })) batches.push(batch);
+  expect(loadDays).toEqual([
+    ["2026-09-03", "2026-09-04"],
+    ["2026-09-03", "2026-09-03"],
+    ["2026-09-04", "2026-09-04"],
+    ["2026-09-03", "2026-09-03"],
+  ]);
+  expect(vo2Days).toEqual([
+    ["2026-09-03", "2026-09-04"],
+    ["2026-09-03", "2026-09-03"],
+    ["2026-09-04", "2026-09-04"],
+    ["2026-09-03", "2026-09-03"],
+  ]);
+  const trainingValues = batches
+    .filter((b) => b.coverageScope === "extended:training")
+    .flatMap((b) => b.metrics)
+    .map((m) => [m.observedAt, m.value]);
+  expect(trainingValues).toContainEqual([
+    "2026-09-03T00:00:00.000Z",
+    { state: "observed", value: 42 },
+  ]);
+  expect(trainingValues).toContainEqual([
+    "2026-09-04T00:00:00.000Z",
+    { state: "observed", value: 55 },
+  ]);
+  const vo2Values = batches
+    .filter((b) => b.coverageScope === "extended:vo2")
+    .flatMap((b) => b.metrics)
+    .map((m) => [m.observedAt, m.value]);
+  expect(vo2Values).toContainEqual(["2026-09-03T00:00:00.000Z", { state: "observed", value: 50 }]);
+  expect(vo2Values).toContainEqual(["2026-09-04T00:00:00.000Z", { state: "observed", value: 51 }]);
 });

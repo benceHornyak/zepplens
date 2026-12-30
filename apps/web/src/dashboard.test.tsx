@@ -257,6 +257,7 @@ describe("expanded daily metrics and Sleep stages panel", () => {
     expect(metricLabels.body_weight_kg?.label).toBe("Body weight");
     expect(metricLabels.vo2_max?.label).toBe("VO₂ max");
     expect(metricLabels.recovery_time_hours?.label).toBe("Recovery time");
+    expect(metricLabels.body_charge?.label).toBe("Body charge");
 
     const metricsHtml = renderAt("/metrics");
     expect(metricsHtml).toContain('value="distance_meters"');

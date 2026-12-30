@@ -28,6 +28,8 @@ function sample(metric: string, t: number): [number, string] {
   };
   if (metric === "heart_rate")
     return [Math.round(78 + 19 * Math.sin(t / 180000) + 8 * Math.cos(t / 92000)), "bpm"];
+  if (metric === "body_charge")
+    return [Math.round(62 + 22 * Math.sin(t / 14400000) + 8 * Math.cos(t / 3600000)), "score"];
   return values[metric] ?? [0, ""];
 }
 function sampleWorkout(t: number): Workout {
@@ -126,7 +128,7 @@ export function createDemoFetch(now: number) {
     }
     if (!path.startsWith("/api/v1/metrics/")) return new Response(null, { status: 404 });
     const metricKey = path.slice("/api/v1/metrics/".length);
-    const stride = metricKey === "heart_rate" ? 60000 : day;
+    const stride = metricKey === "heart_rate" || metricKey === "body_charge" ? 60000 : day;
     const rows = [];
     for (
       let t = Math.floor((b - 1) / stride) * stride;
