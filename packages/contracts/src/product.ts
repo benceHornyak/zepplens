@@ -1,1 +1,1 @@
-export const zepplensVersion = "0.1.1";
+export const zepplensVersion = "0.1.2";
