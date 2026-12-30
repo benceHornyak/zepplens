@@ -60,8 +60,10 @@ export class ZeppJsonClient {
         response.status,
       );
     const max = 16 * 1024 * 1024;
-    if (Number(response.headers.get("content-length")) > max)
-      throw new ZeppSyncError("Zepp response too large");
+    if (Number(response.headers.get("content-length")) > max) {
+      void response.body?.cancel().catch(() => {});
+      throw new ZeppSyncError("Zepp response too large", undefined, "response_too_large");
+    }
     const reader = response.body?.getReader();
     if (!reader) throw new ZeppSyncError("Zepp response shape is invalid");
     const chunks: Uint8Array[] = [];
@@ -71,7 +73,8 @@ export class ZeppJsonClient {
         const part = await awaitWithAbort(reader.read(), signal);
         if (part.done) break;
         total += part.value.length;
-        if (total > max) throw new ZeppSyncError("Zepp response too large");
+        if (total > max)
+          throw new ZeppSyncError("Zepp response too large", undefined, "response_too_large");
         chunks.push(part.value);
       }
     } finally {
