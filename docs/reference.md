@@ -109,11 +109,11 @@ If you already have the guide open, choose **Terminal sign-in**. In a separate t
 
 The secret manager must emit a single UTF-8 JSON line of at most 4096 bytes including the line ending. Use exactly these three string fields.
 
-| Field | Value |
-| --- | --- |
-| `accountId` | Your Zepp account identifier |
-| `accessToken` | An existing Zepp app credential for that account |
-| `regionOrigin` | The matching regional Zepp API HTTPS origin |
+| Field          | Value                                            |
+| -------------- | ------------------------------------------------ |
+| `accountId`    | Your Zepp account identifier                     |
+| `accessToken`  | An existing Zepp app credential for that account |
+| `regionOrigin` | The matching regional Zepp API HTTPS origin      |
 
 This mode cannot issue a credential from an email and password or read your browser login. A partner OAuth token, dashboard API key or password will not work. Never paste secrets into a command line, log or issue. Use the native credential store for this mode. Interactive input and `--encrypted-store` are rejected.
 
@@ -185,11 +185,11 @@ Account binding keeps one account's sync from writing into another account's arc
 
 Writable data stays outside the executable:
 
-| Platform | Data directory |
-| --- | --- |
-| macOS | `~/Library/Application Support/ZeppLens` |
-| Linux | `$XDG_DATA_HOME/zepplens` or `~/.local/share/zepplens` |
-| Windows | `%LOCALAPPDATA%\ZeppLens` |
+| Platform | Data directory                                         |
+| -------- | ------------------------------------------------------ |
+| macOS    | `~/Library/Application Support/ZeppLens`               |
+| Linux    | `$XDG_DATA_HOME/zepplens` or `~/.local/share/zepplens` |
+| Windows  | `%LOCALAPPDATA%\ZeppLens`                              |
 
 Uninstalling the binary does not delete this directory or native credential-store entries. To retain history, make a backup first. To remove everything, delete the data directory and remove the `dev.zepplens.ZeppLens` entries using the platform credential manager. On macOS, `zepp-access-token` is a manifest and its generation-scoped companion items contain the prompt-safe chunks. Review the exact target before deletion; ZeppLens deliberately has no automatic destructive uninstall command.
 

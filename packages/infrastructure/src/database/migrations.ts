@@ -7,9 +7,7 @@ export interface Migration {
 }
 
 export type DatabaseMigrationErrorCode =
-  | "invalid_migration_set"
-  | "migration_history_mismatch"
-  | "newer_schema";
+  "invalid_migration_set" | "migration_history_mismatch" | "newer_schema";
 
 export class DatabaseMigrationError extends Error {
   constructor(

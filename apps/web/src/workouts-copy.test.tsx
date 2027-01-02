@@ -87,27 +87,29 @@ describe("workout page coverage copy", () => {
   });
 });
 
+function Pager({ boundary }: { boundary: "start" | "end" | "middle" }) {
+  const { range, pagination } = useHistoryRange(7, "Metric date range");
+  return pagination(
+    boundary === "middle"
+      ? new Date(Date.parse(range.endAt) - 1).toISOString()
+      : boundary === "start"
+        ? range.startAt
+        : range.endAt,
+  );
+}
+
+function Window() {
+  const { range } = useHistoryRange(7, "Date");
+  return <span>{range.endAt}</span>;
+}
+
 test("only offers another page when the truncated read can move back in time", () => {
-  function Pager({ boundary }: { boundary: "start" | "end" | "middle" }) {
-    const { range, pagination } = useHistoryRange(7, "Metric date range");
-    return pagination(
-      boundary === "middle"
-        ? new Date(Date.parse(range.endAt) - 1).toISOString()
-        : boundary === "start"
-          ? range.startAt
-          : range.endAt,
-    );
-  }
   expect(renderToStaticMarkup(<Pager boundary="middle" />)).toContain("Earlier");
   expect(renderToStaticMarkup(<Pager boundary="start" />)).toBe("");
   expect(renderToStaticMarkup(<Pager boundary="end" />)).toBe("");
 });
 
 test("relative windows honor the most recent dashboard refresh", () => {
-  function Window() {
-    const { range } = useHistoryRange(7, "Date");
-    return <span>{range.endAt}</span>;
-  }
   const refreshedAt = new Date("2099-01-02T10:00:00.000Z");
   expect(
     renderToStaticMarkup(

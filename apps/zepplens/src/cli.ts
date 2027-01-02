@@ -33,14 +33,7 @@ interface CliDependencies {
 }
 
 export type DataCommand =
-  | "sync"
-  | "status"
-  | "export"
-  | "serve"
-  | "mcp"
-  | "backup"
-  | "restore"
-  | "diagnostics";
+  "sync" | "status" | "export" | "serve" | "mcp" | "backup" | "restore" | "diagnostics";
 
 const dataCommands = new Set<DataCommand>([
   "sync",
