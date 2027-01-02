@@ -15,7 +15,7 @@ Sync from Zepp, explore your history offline, and ask questions with an AI assis
   <img src="site/dashboard-light.png" alt="ZeppLens weekly dashboard showing activity, sleep and heart rate from a sample archive">
 </picture>
 
-*Dashboard preview with synthetic data.* The [interactive demo](https://bencehornyak.github.io/zepplens/demo.html) runs in your browser with a sample archive. No installation or account needed.
+_Dashboard preview with synthetic data._ The [interactive demo](https://bencehornyak.github.io/zepplens/demo.html) runs in your browser with a sample archive. No installation or account needed.
 
 ## Find your last 10K
 

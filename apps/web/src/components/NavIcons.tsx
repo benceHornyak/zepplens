@@ -1,12 +1,5 @@
 export type NavRoute =
-  | "overview"
-  | "metrics"
-  | "sleep"
-  | "workouts"
-  | "health"
-  | "insights"
-  | "imports"
-  | "settings";
+  "overview" | "metrics" | "sleep" | "workouts" | "health" | "insights" | "imports" | "settings";
 
 export function NavIcon({ page }: { page: NavRoute }) {
   return (

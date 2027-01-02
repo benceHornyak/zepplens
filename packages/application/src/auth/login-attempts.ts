@@ -1,9 +1,5 @@
 export type LoginAttemptErrorCode =
-  | "cancelled"
-  | "expired"
-  | "invalid_state"
-  | "invalid_timeout"
-  | "replayed";
+  "cancelled" | "expired" | "invalid_state" | "invalid_timeout" | "replayed";
 
 export class LoginAttemptError extends Error {
   constructor(

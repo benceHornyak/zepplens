@@ -10,4 +10,3 @@ Ship one Bun-compiled `zepplens` executable. Human interaction uses commands and
 ## Consequences
 
 The CLI composition root owns process lifecycle only and delegates to application use cases. Browser launch is optional and failure does not expose a LAN listener. Static assets and immutable migrations are compiled into the executable; writable data remains in platform application-data directories.
-

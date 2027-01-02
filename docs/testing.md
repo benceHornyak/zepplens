@@ -25,7 +25,6 @@ The native smoke test uses an isolated archive. It exercises the compiled CLI, d
 
 Record only the platform, build version, outcome and failing step. Report security issues through the [private reporting guide](../SECURITY.md).
 
-
 ## Offline dashboard checks
 
 1. Open `dist/site/demo.html` offline. Check all years, a custom date range, a heatmap day, both card previews and a PNG download. Publish the entire `dist/site` directory together if hosting the demo.
